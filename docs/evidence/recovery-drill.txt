@@ -1,0 +1,42 @@
+﻿=== 1. PROD PODS BEFORE POD CRASH ===
+NAME                                               READY   STATUS    RESTARTS   AGE
+iratkoho-prod-iratkoho-api-869fb8d76-fscqf         1/1     Running   0          58m
+iratkoho-prod-iratkoho-api-869fb8d76-jjfkc         1/1     Running   0          58m
+iratkoho-prod-iratkoho-minio-8486f9c979-p4w8v      1/1     Running   0          58m
+iratkoho-prod-iratkoho-postgres-66b89998c5-d6ctf   1/1     Running   0          58m
+iratkoho-prod-iratkoho-redis-74f65cfc96-c6d8m      1/1     Running   0          58m
+iratkoho-prod-iratkoho-web-bdcc86ffb-7bfxz         1/1     Running   0          58m
+iratkoho-prod-iratkoho-web-bdcc86ffb-9qp6n         1/1     Running   0          58m
+iratkoho-prod-iratkoho-worker-5df4ddc88f-bfsm7     1/1     Running   0          58m
+iratkoho-prod-iratkoho-worker-5df4ddc88f-lcfkm     1/1     Running   0          58m
+=== 2. INJECTING FAULT: Force-killing worker pod (iratkoho-prod-iratkoho-worker-5df4ddc88f-bfsm7) ===
+kubectl : Warning: Immediate deletion does not wait for confirmation that the running resource has been terminated. The
+ resource may continue to run on the cluster indefinitely.
+At line:44 char:1
++ kubectl delete pod $victim -n iratkoho-prod --grace-period=0 --force  ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Warning: Immedi...r indefinitely.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+pod "iratkoho-prod-iratkoho-worker-5df4ddc88f-bfsm7" force deleted from iratkoho-prod namespace
+=== 3. IMMEDIATE STATE (ReplicaSet recreating pod while 2nd worker keeps serving) ===
+NAME                                             READY   STATUS    RESTARTS   AGE
+iratkoho-prod-iratkoho-worker-5df4ddc88f-ddxjr   0/1     Running   0          4s
+iratkoho-prod-iratkoho-worker-5df4ddc88f-lcfkm   1/1     Running   0          59m
+pod/iratkoho-prod-iratkoho-worker-5df4ddc88f-ddxjr condition met
+pod/iratkoho-prod-iratkoho-worker-5df4ddc88f-lcfkm condition met
+=== 4. POST-RECOVERY STATE (2/2 worker pods Ready, zero data loss) ===
+NAME                                               READY   STATUS    RESTARTS   AGE
+iratkoho-prod-iratkoho-api-869fb8d76-fscqf         1/1     Running   0          59m
+iratkoho-prod-iratkoho-api-869fb8d76-jjfkc         1/1     Running   0          59m
+iratkoho-prod-iratkoho-minio-8486f9c979-p4w8v      1/1     Running   0          59m
+iratkoho-prod-iratkoho-postgres-66b89998c5-d6ctf   1/1     Running   0          59m
+iratkoho-prod-iratkoho-redis-74f65cfc96-c6d8m      1/1     Running   0          59m
+iratkoho-prod-iratkoho-web-bdcc86ffb-7bfxz         1/1     Running   0          59m
+iratkoho-prod-iratkoho-web-bdcc86ffb-9qp6n         1/1     Running   0          59m
+iratkoho-prod-iratkoho-worker-5df4ddc88f-ddxjr     1/1     Running   0          12s
+iratkoho-prod-iratkoho-worker-5df4ddc88f-lcfkm     1/1     Running   0          59m
+NAME                                  STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+iratkoho-prod-iratkoho-minio-pvc      Bound    pvc-ccb20f25-c6c9-4a64-a9a3-017a43c35f7b   10Gi       RWO            standard       <unset>                 59m
+iratkoho-prod-iratkoho-postgres-pvc   Bound    pvc-58853073-8c1c-4866-a0db-ed90c668f675   5Gi        RWO            standard       <unset>                 59m
+iratkoho-prod-iratkoho-redis-pvc      Bound    pvc-764cdfaf-c85b-4fe7-a40e-1af16d95e441   512Mi      RWO            standard       <unset>                 59m

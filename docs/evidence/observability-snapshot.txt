@@ -1,0 +1,16 @@
+﻿=== PROMETHEUS TARGETS ===
+
+job             scrapeUrl                     health
+---             ---------                     ------
+iratkoho-api    http://api:8000/metrics       up    
+iratkoho-worker http://worker:9101/metrics    up    
+prometheus      http://localhost:9090/metrics up    
+
+
+=== SLI / SLO QUERIES ===
+API Availability (SLO >= 99.5%): 1
+Worker PDF p95 Duration seconds (SLO < 5.0s): 0.24382775119617223
+Worker Job Success Rate (excluding simulated failures): 0.9953051643192489
+Total Bytes Saved: 1401664
+=== GRAFANA HEALTH & PROVISIONED DASHBOARD ===
+{"database":"ok","version":"11.5.2","commit":"598e0338d5374d6bc404b02a58094132c5eeceb8"}

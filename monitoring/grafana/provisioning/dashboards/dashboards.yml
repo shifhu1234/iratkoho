@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: Iratkoho Dashboards
+    orgId: 1
+    folder: Iratkoho
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 15
+    options:
+      path: /var/lib/grafana/dashboards
