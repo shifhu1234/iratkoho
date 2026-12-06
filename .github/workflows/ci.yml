@@ -183,14 +183,16 @@ jobs:
           fi
 
       - name: Run Trivy vulnerability scanner (table report)
-        uses: aquasecurity/trivy-action@0.30.0
-        with:
-          image-ref: ${{ steps.imgref.outputs.ref }}
-          format: "table"
-          output: "trivy-${{ matrix.service }}-report.txt"
-          severity: "CRITICAL,HIGH"
-          ignore-unfixed: true
-          exit-code: "0"
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -e TRIVY_USERNAME="${{ github.actor }}" \
+            -e TRIVY_PASSWORD="${{ secrets.GITHUB_TOKEN }}" \
+            aquasec/trivy:latest image \
+            --severity CRITICAL,HIGH \
+            --ignore-unfixed \
+            --format table \
+            "${{ steps.imgref.outputs.ref }}" | tee "trivy-${{ matrix.service }}-report.txt"
 
       - name: Upload Trivy report artifact
         uses: actions/upload-artifact@v4
