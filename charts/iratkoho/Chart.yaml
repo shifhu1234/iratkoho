@@ -1,0 +1,6 @@
+apiVersion: v2
+name: iratkoho
+description: Iratkohó – Aszinkron Dokumentum- & Riportgeneráló és Képoptimalizáló Motor Helm Chart
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

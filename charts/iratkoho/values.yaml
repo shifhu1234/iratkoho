@@ -1,0 +1,109 @@
+# Alapértelmezett Helm chart értékek – környezetspecifikus felülírás: values-dev.yaml / values-prod.yaml
+
+environment: development
+logLevel: INFO
+simulateFailureEnabled: true
+
+imagePullPolicy: IfNotPresent
+
+api:
+  replicaCount: 1
+  image:
+    repository: ghcr.io/shifhu1234/iratkoho-api
+    tag: "latest"
+  port: 8000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+worker:
+  replicaCount: 1
+  image:
+    repository: ghcr.io/shifhu1234/iratkoho-worker
+    tag: "latest"
+  metricsPort: 9101
+  resources:
+    requests:
+      cpu: 150m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  hpa:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+
+web:
+  replicaCount: 1
+  image:
+    repository: ghcr.io/shifhu1234/iratkoho-web
+    tag: "latest"
+  port: 8080
+  serviceType: ClusterIP
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 192Mi
+
+postgres:
+  image: postgres:16-alpine
+  database: iratkoho
+  user: iratkoho
+  storageSize: 1Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+redis:
+  image: redis:7-alpine
+  storageSize: 512Mi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+minio:
+  image: pgsty/minio:latest
+  mcImage: pgsty/mc:latest
+  rootUser: iratkoho_minio
+  bucketUploads: iratkoho-uploads
+  bucketOutputs: iratkoho-outputs
+  storageSize: 2Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+# Titokkezelés: élesben existingSecret használata kötelező (pl. ExternalSecrets / SealedSecrets).
+# Lokális telepítéskor `--set secrets.postgresPassword=...` paraméterrel injektálható.
+secrets:
+  existingSecret: ""
+  postgresPassword: "CHANGE_ME_K8S_POSTGRES_PASS"
+  redisPassword: "CHANGE_ME_K8S_REDIS_PASS"
+  minioRootPassword: "CHANGE_ME_K8S_MINIO_PASS"
+
+ingress:
+  enabled: false
+  className: nginx
+  host: iratkoho.local
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "30m"

@@ -1,0 +1,54 @@
+# Éles / Production környezet (iratkoho-prod namespace)
+environment: production
+logLevel: INFO
+simulateFailureEnabled: false
+
+imagePullPolicy: IfNotPresent
+
+api:
+  replicaCount: 2
+  image:
+    repository: ghcr.io/shifhu1234/iratkoho-api
+    tag: "latest"
+  resources:
+    requests:
+      cpu: 150m
+      memory: 256Mi
+    limits:
+      cpu: 600m
+      memory: 512Mi
+
+worker:
+  replicaCount: 2
+  image:
+    repository: ghcr.io/shifhu1234/iratkoho-worker
+    tag: "latest"
+  resources:
+    requests:
+      cpu: 200m
+      memory: 384Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+
+web:
+  replicaCount: 2
+  image:
+    repository: ghcr.io/shifhu1234/iratkoho-web
+    tag: "latest"
+  serviceType: ClusterIP
+
+postgres:
+  storageSize: 5Gi
+
+minio:
+  storageSize: 10Gi
+
+ingress:
+  enabled: true
+  host: iratkoho.local

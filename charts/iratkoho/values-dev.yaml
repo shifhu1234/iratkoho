@@ -1,0 +1,45 @@
+# Fejlesztői környezet (iratkoho-dev namespace)
+environment: development
+logLevel: DEBUG
+simulateFailureEnabled: true
+
+imagePullPolicy: IfNotPresent
+
+api:
+  replicaCount: 1
+  image:
+    repository: ghcr.io/shifhu1234/iratkoho-api
+    tag: "latest"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 384Mi
+
+worker:
+  replicaCount: 1
+  image:
+    repository: ghcr.io/shifhu1234/iratkoho-worker
+    tag: "latest"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      cpu: 600m
+      memory: 768Mi
+  hpa:
+    enabled: false
+
+web:
+  replicaCount: 1
+  image:
+    repository: ghcr.io/shifhu1234/iratkoho-web
+    tag: "latest"
+  serviceType: ClusterIP
+
+ingress:
+  enabled: true
+  host: dev.iratkoho.local

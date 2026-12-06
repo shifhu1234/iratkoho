@@ -1,0 +1,88 @@
+﻿=== 1. INITIAL DEPLOYED STATE (dev & prod, v1.0.0) ===
+NAME                                                  READY   STATUS    RESTARTS      AGE
+pod/iratkoho-dev-iratkoho-api-6db9bfc644-g2l5g        1/1     Running   2 (64s ago)   86s
+pod/iratkoho-dev-iratkoho-minio-75f94c4b6c-zfc9s      1/1     Running   0             86s
+pod/iratkoho-dev-iratkoho-postgres-646984db79-h82tp   1/1     Running   0             86s
+pod/iratkoho-dev-iratkoho-redis-687f4bcf6-lkxxc       1/1     Running   0             86s
+pod/iratkoho-dev-iratkoho-web-58f48bb576-xwfh6        1/1     Running   0             86s
+pod/iratkoho-dev-iratkoho-worker-55f975d86d-mrmtt     1/1     Running   0             86s
+
+NAME                                                       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/iratkoho-dev-iratkoho-minio-pvc      Bound    pvc-7a698b3f-d530-483e-8f38-40ff0cac7ae8   2Gi        RWO            standard       <unset>                 86s
+persistentvolumeclaim/iratkoho-dev-iratkoho-postgres-pvc   Bound    pvc-67b3140c-88d5-4997-937d-79995737f953   1Gi        RWO            standard       <unset>                 86s
+persistentvolumeclaim/iratkoho-dev-iratkoho-redis-pvc      Bound    pvc-216dcc22-a604-42b7-8542-f45eea6df94f   512Mi      RWO            standard       <unset>                 86s
+--- PROD ---
+NAME                                                   READY   STATUS    RESTARTS   AGE
+pod/iratkoho-prod-iratkoho-api-869fb8d76-fscqf         1/1     Running   0          42s
+pod/iratkoho-prod-iratkoho-api-869fb8d76-jjfkc         1/1     Running   0          42s
+pod/iratkoho-prod-iratkoho-minio-8486f9c979-p4w8v      1/1     Running   0          42s
+pod/iratkoho-prod-iratkoho-postgres-66b89998c5-d6ctf   1/1     Running   0          42s
+pod/iratkoho-prod-iratkoho-redis-74f65cfc96-c6d8m      1/1     Running   0          42s
+pod/iratkoho-prod-iratkoho-web-bdcc86ffb-7bfxz         1/1     Running   0          42s
+pod/iratkoho-prod-iratkoho-web-bdcc86ffb-9qp6n         1/1     Running   0          42s
+pod/iratkoho-prod-iratkoho-worker-5df4ddc88f-bfsm7     1/1     Running   0          41s
+pod/iratkoho-prod-iratkoho-worker-5df4ddc88f-lcfkm     1/1     Running   0          42s
+
+NAME                                                        STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/iratkoho-prod-iratkoho-minio-pvc      Bound    pvc-ccb20f25-c6c9-4a64-a9a3-017a43c35f7b   10Gi       RWO            standard       <unset>                 42s
+persistentvolumeclaim/iratkoho-prod-iratkoho-postgres-pvc   Bound    pvc-58853073-8c1c-4866-a0db-ed90c668f675   5Gi        RWO            standard       <unset>                 42s
+persistentvolumeclaim/iratkoho-prod-iratkoho-redis-pvc      Bound    pvc-764cdfaf-c85b-4fe7-a40e-1af16d95e441   512Mi      RWO            standard       <unset>                 42s
+
+NAME                                                                    REFERENCE                                  TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/iratkoho-prod-iratkoho-worker-hpa   Deployment/iratkoho-prod-iratkoho-worker   cpu: <unknown>/70%   2         5         2          42s
+=== 2. UPGRADE iratkoho-dev: v1.0.0 -> v1.1.0 (Revision 2) ===
+Release "iratkoho-dev" has been upgraded. Happy Helming!
+NAME: iratkoho-dev
+LAST DEPLOYED: Sun Dec  6 17:18:48 2026
+NAMESPACE: iratkoho-dev
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+NAME                             IMAGE                                      READY
+iratkoho-dev-iratkoho-api        ghcr.io/shifhu1234/iratkoho-api:1.1.0      1
+iratkoho-dev-iratkoho-minio      pgsty/minio:latest                         1
+iratkoho-dev-iratkoho-postgres   postgres:16-alpine                         1
+iratkoho-dev-iratkoho-redis      redis:7-alpine                             1
+iratkoho-dev-iratkoho-web        ghcr.io/shifhu1234/iratkoho-web:1.1.0      1
+iratkoho-dev-iratkoho-worker     ghcr.io/shifhu1234/iratkoho-worker:1.1.0   1
+=== 3. SIMULATED BROKEN RELEASE (Revision 3: nonexistent-broken-tag) ===
+Release "iratkoho-dev" has been upgraded. Happy Helming!
+NAME: iratkoho-dev
+LAST DEPLOYED: Sun Dec  6 17:19:02 2026
+NAMESPACE: iratkoho-dev
+STATUS: deployed
+REVISION: 3
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+NAME                                              READY   STATUS         RESTARTS   AGE
+iratkoho-dev-iratkoho-api-55856f8dc9-525th        1/1     Running        0          22s
+iratkoho-dev-iratkoho-api-58dfc96447-fh4kb        0/1     ErrImagePull   0          8s
+iratkoho-dev-iratkoho-minio-75f94c4b6c-zfc9s      1/1     Running        0          109s
+iratkoho-dev-iratkoho-postgres-646984db79-h82tp   1/1     Running        0          109s
+iratkoho-dev-iratkoho-redis-687f4bcf6-lkxxc       1/1     Running        0          109s
+iratkoho-dev-iratkoho-web-5b75c4f96c-qnzfk        1/1     Running        0          22s
+iratkoho-dev-iratkoho-worker-6794c95f79-xvnvn     1/1     Running        0          22s
+=== 4. HELM ROLLBACK iratkoho-dev -> Revision 2 (v1.1.0) ===
+Rollback was a success! Happy Helming!
+=== 5. HELM HISTORY & POST-ROLLBACK PODS ===
+REVISION	UPDATED                 	STATUS    	CHART         	APP VERSION	DESCRIPTION     
+1       	Sun Dec  6 17:17:21 2026	superseded	iratkoho-1.0.0	1.0.0      	Install complete
+2       	Sun Dec  6 17:18:48 2026	superseded	iratkoho-1.0.0	1.0.0      	Upgrade complete
+3       	Sun Dec  6 17:19:02 2026	superseded	iratkoho-1.0.0	1.0.0      	Upgrade complete
+4       	Sun Dec  6 17:19:11 2026	deployed  	iratkoho-1.0.0	1.0.0      	Rollback to 2   
+NAME                                              READY   STATUS        RESTARTS   AGE
+iratkoho-dev-iratkoho-api-55856f8dc9-525th        1/1     Running       0          22s
+iratkoho-dev-iratkoho-api-58dfc96447-fh4kb        0/1     Terminating   0          8s
+iratkoho-dev-iratkoho-minio-75f94c4b6c-zfc9s      1/1     Running       0          109s
+iratkoho-dev-iratkoho-postgres-646984db79-h82tp   1/1     Running       0          109s
+iratkoho-dev-iratkoho-redis-687f4bcf6-lkxxc       1/1     Running       0          109s
+iratkoho-dev-iratkoho-web-5b75c4f96c-qnzfk        1/1     Running       0          22s
+iratkoho-dev-iratkoho-worker-6794c95f79-xvnvn     1/1     Running       0          22s
+NAME                             IMAGE                                      READY
+iratkoho-dev-iratkoho-api        ghcr.io/shifhu1234/iratkoho-api:1.1.0      1
+iratkoho-dev-iratkoho-minio      pgsty/minio:latest                         1
+iratkoho-dev-iratkoho-postgres   postgres:16-alpine                         1
+iratkoho-dev-iratkoho-redis      redis:7-alpine                             1
+iratkoho-dev-iratkoho-web        ghcr.io/shifhu1234/iratkoho-web:1.1.0      1
+iratkoho-dev-iratkoho-worker     ghcr.io/shifhu1234/iratkoho-worker:1.1.0   1
