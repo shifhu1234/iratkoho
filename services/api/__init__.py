@@ -1,0 +1,1 @@
+"""Iratkohó FastAPI backend szolgáltatás."""
