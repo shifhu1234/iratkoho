@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="hu" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Iratkohó – Dokumentum- & Képoptimalizáló Motor</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-mark">IK</div>
+      <div>
+        <h1>Iratkohó</h1>
+        <p class="subtitle">Aszinkron Dokumentum- &amp; Képoptimalizáló Motor</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn btn-ghost" href="/docs" target="_blank" rel="noopener">Swagger API</a>
+      <button id="themeToggle" class="btn btn-ghost" type="button" title="Téma váltása">Világos mód</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Összesítő KPI kártyák -->
+    <section class="stats-grid" aria-label="Összesítő statisztikák">
+      <article class="stat-card">
+        <span class="stat-label">Összes feladat</span>
+        <strong id="statTotal" class="stat-value">0</strong>
+        <span id="statQueue" class="stat-meta">Várólista: 0</span>
+      </article>
+      <article class="stat-card stat-success">
+        <span class="stat-label">Sikeres (DONE)</span>
+        <strong id="statDone" class="stat-value">0</strong>
+        <span id="statActive" class="stat-meta">Folyamatban: 0</span>
+      </article>
+      <article class="stat-card stat-danger">
+        <span class="stat-label">Dead-Letter / Hibás</span>
+        <strong id="statDlq" class="stat-value">0</strong>
+        <span id="statFailed" class="stat-meta">Újrapróbálás alatt: 0</span>
+      </article>
+      <article class="stat-card stat-accent">
+        <span class="stat-label">Megspórolt tárhely</span>
+        <strong id="statSaved" class="stat-value">0 MB</strong>
+        <span id="statRatio" class="stat-meta">Átlagos tömörítés: 0%</span>
+      </article>
+    </section>
+
+    <!-- Műveleti panelek (Tabok) -->
+    <section class="panel">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="pdf" role="tab" aria-selected="true">PDF Riport Generátor</button>
+        <button class="tab" data-tab="image" role="tab" aria-selected="false">Képoptimalizáló &amp; Vízjel</button>
+        <button class="tab" data-tab="batch" role="tab" aria-selected="false">Kötegelt (Batch ZIP)</button>
+      </div>
+
+      <!-- 1. PDF TAB -->
+      <form id="pdfForm" class="tab-content active" data-panel="pdf">
+        <div class="form-row">
+          <div class="field">
+            <label for="pdfTemplate">Riport sablon</label>
+            <select id="pdfTemplate">
+              <option value="">Alapértelmezett sablon</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pdfTitle">Dokumentum címe</label>
+            <input id="pdfTitle" type="text" value="Heti DevOps Riport" required maxlength="200" />
+          </div>
+          <div class="field">
+            <label for="pdfProfile">Optimalizálási profil</label>
+            <select id="pdfProfile">
+              <option value="balanced">Kiegyensúlyozott (balanced)</option>
+              <option value="aggressive">Erős tömörítés (aggressive)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="pdfContent">Markdown tartalom</label>
+          <textarea id="pdfContent" rows="8" required placeholder="# Címsor&#10;&#10;Írd ide a dokumentum tartalmát..."></textarea>
+        </div>
+
+        <div class="form-footer">
+          <label class="checkbox-label">
+            <input id="pdfSimulateFailure" type="checkbox" />
+            <span>Hibaszimuláció (DLQ &amp; helyreállítási útvonal teszteléséhez)</span>
+          </label>
+          <button type="submit" class="btn btn-primary">PDF generálása &amp; sorba állítása</button>
+        </div>
+      </form>
+
+      <!-- 2. IMAGE TAB -->
+      <form id="imageForm" class="tab-content" data-panel="image">
+        <div id="dropzone" class="dropzone">
+          <input id="imageFile" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,.tiff" hidden />
+          <p class="dropzone-title">Húzd ide a képet, vagy kattints a tallózáshoz</p>
+          <p id="imageFileInfo" class="dropzone-sub">Támogatott: PNG, JPG, WebP, BMP, TIFF (max. 25 MB)</p>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="targetSizeKb">Célméret: <strong id="targetSizeValue">150 KB</strong></label>
+            <input id="targetSizeKb" type="range" min="20" max="1500" step="10" value="150" />
+          </div>
+          <div class="field">
+            <label for="outputFormat">Kimeneti formátum</label>
+            <select id="outputFormat">
+              <option value="webp">WebP (ajánlott)</option>
+              <option value="jpeg">JPEG</option>
+              <option value="png">PNG</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="watermarkText">Kontrasztérzékeny vízjel (opcionális)</label>
+            <input id="watermarkText" type="text" placeholder="pl. Iratkohó 2026" maxlength="120" />
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <label class="checkbox-label">
+            <input id="imageSimulateFailure" type="checkbox" />
+            <span>Hibaszimuláció (DLQ teszt)</span>
+          </label>
+          <button type="submit" class="btn btn-primary">Kép optimalizálása</button>
+        </div>
+      </form>
+
+      <!-- 3. BATCH TAB -->
+      <form id="batchForm" class="tab-content" data-panel="batch">
+        <div class="form-row">
+          <div class="field">
+            <label for="batchTitle">Export neve</label>
+            <input id="batchTitle" type="text" value="Kötegelt Dokumentum Csomag" required />
+          </div>
+          <div class="field">
+            <label for="batchFiles">Fájlok kijelölése (Markdown, HTML, képek – max. 20 db)</label>
+            <input id="batchFiles" type="file" multiple required />
+          </div>
+        </div>
+        <div class="form-footer">
+          <span class="muted">Minden fájl típusa szerint feldolgozásra kerül, majd ZIP + summary.json készül.</span>
+          <button type="submit" class="btn btn-primary">Kötegelt feldolgozás indítása</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Job Monitor & Előzmények -->
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Feladat Monitor &amp; Előzmények</h2>
+          <p class="muted">Automatikus frissítés 3 másodpercenként</p>
+        </div>
+        <div class="panel-controls">
+          <select id="statusFilter" aria-label="Státusz szűrő">
+            <option value="">Minden státusz</option>
+            <option value="PENDING">PENDING</option>
+            <option value="PROCESSING">PROCESSING</option>
+            <option value="DONE">DONE</option>
+            <option value="DEAD_LETTER">DEAD_LETTER</option>
+            <option value="FAILED">FAILED</option>
+          </select>
+          <button id="refreshBtn" class="btn btn-ghost" type="button">Frissítés</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Feladat</th>
+              <th>Típus</th>
+              <th>Státusz</th>
+              <th>Méret (előtte → utána)</th>
+              <th>Megtakarítás</th>
+              <th>Létrehozva</th>
+              <th>Műveletek</th>
+            </tr>
+          </thead>
+          <tbody id="jobsTableBody">
+            <tr><td colspan="7" class="empty-cell">Betöltés...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Eseménynapló Modal -->
+  <div id="eventModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalTitle">Feladat eseménynapló</h3>
+        <button id="closeModalBtn" class="btn btn-ghost" type="button">&times;</button>
+      </div>
+      <div id="modalMeta" class="modal-meta"></div>
+      <div id="modalEvents" class="timeline"></div>
+    </div>
+  </div>
+
+  <!-- Toast értesítés -->
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
