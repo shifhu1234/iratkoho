@@ -6,7 +6,6 @@ import markdown
 import pikepdf
 from jinja2 import Template
 from PIL import Image
-from weasyprint import HTML
 
 FALLBACK_HTML_WRAPPER = """<!DOCTYPE html>
 <html lang="hu">
@@ -162,5 +161,7 @@ def generate_and_optimize_pdf(
         title=title,
         html_wrapper=html_wrapper,
     )
+    from weasyprint import HTML
+
     raw_pdf = HTML(string=rendered_html).write_pdf()
     return optimize_pdf_bytes(raw_pdf, profile=optimization_profile, title=title)

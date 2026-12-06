@@ -1,0 +1,19 @@
+# syntax=docker/dockerfile:1
+
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH="/app"
+
+WORKDIR /app
+
+COPY tests/requirements-test.txt ./tests/requirements-test.txt
+RUN pip install --upgrade pip && pip install -r tests/requirements-test.txt
+
+COPY pyproject.toml ./pyproject.toml
+COPY services ./services
+COPY tests ./tests
+
+CMD ["pytest", "-v"]
