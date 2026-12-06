@@ -1,0 +1,23 @@
+﻿=== 1. ARGOCD APPLICATIONS INITIAL STATE ===
+NAME            SYNC STATUS   HEALTH STATUS
+iratkoho-dev    Synced        Progressing
+iratkoho-prod   OutOfSync     Degraded
+=== 2. DEV RESOURCES BEFORE DRIFT (Git desired state: web replicas=1, Service present) ===
+NAME                        READY   UP-TO-DATE   AVAILABLE   AGE
+iratkoho-dev-iratkoho-web   1/1     1            1           18m
+NAME                        TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+iratkoho-dev-iratkoho-web   ClusterIP   10.96.207.215   <none>        8080/TCP   2m9s
+=== 3. INJECTING MANUAL DRIFT (scale web=3 & delete web Service) ===
+deployment.apps/iratkoho-dev-iratkoho-web scaled
+service "iratkoho-dev-iratkoho-web" deleted from iratkoho-dev namespace
+Immediately after drift injection:
+NAME                        READY   UP-TO-DATE   AVAILABLE   AGE
+iratkoho-dev-iratkoho-web   1/1     1            1           18m
+=== 4. POST SELF-HEAL STATE (ArgoCD automatically restored Git desired state) ===
+NAME                        READY   UP-TO-DATE   AVAILABLE   AGE
+iratkoho-dev-iratkoho-web   1/1     1            1           20m
+NAME                        TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+iratkoho-dev-iratkoho-web   ClusterIP   10.96.116.157   <none>        8080/TCP   68s
+NAME            SYNC STATUS   HEALTH STATUS
+iratkoho-dev    Synced        Progressing
+iratkoho-prod   OutOfSync     Degraded

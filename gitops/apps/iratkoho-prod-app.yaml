@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: iratkoho-prod
+  namespace: argocd
+  labels:
+    environment: production
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/shifhu1234/iratkoho.git
+    targetRevision: main
+    path: charts/iratkoho
+    helm:
+      releaseName: iratkoho-prod
+      valueFiles:
+        - values-prod.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: iratkoho-prod
+  # Éles környezetben szándékosan kontrollált (manuális jóváhagyású) szinkronizáció
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

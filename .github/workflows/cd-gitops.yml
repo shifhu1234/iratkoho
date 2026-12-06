@@ -1,0 +1,116 @@
+name: Iratkohó CD / GitOps Promotion
+
+on:
+  workflow_run:
+    workflows: ["Iratkohó CI & DevSecOps"]
+    types: [completed]
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: "Cél környezet (dev automatikus commit, prod Pull Request)"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - dev
+          - prod
+      image_tag:
+        description: "Promotálni kívánt konténerkép tag (pl. sha-96a47ed vagy 1.1.0)"
+        required: true
+        default: "latest"
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  promote-dev:
+    name: Promote Image Tag to DEV (GitOps)
+    runs-on: ubuntu-latest
+    if: >
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'workflow_dispatch' && inputs.target_env == 'dev')
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Determine target image tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.image_tag }}"
+          else
+            SHORT_SHA=$(echo "${{ github.event.workflow_run.head_sha }}" | cut -c1-7)
+            TAG="sha-${SHORT_SHA}"
+          fi
+          echo "value=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Target DEV tag: ${TAG}"
+
+      - name: Update charts/iratkoho/values-dev.yaml
+        run: |
+          python3 - <<'EOF'
+          import re
+          from pathlib import Path
+
+          tag = "${{ steps.tag.outputs.value }}"
+          path = Path("charts/iratkoho/values-dev.yaml")
+          content = path.read_text(encoding="utf-8")
+          updated = re.sub(r'(tag:\s*)"[^"]+"', rf'\1"{tag}"', content)
+          path.write_text(updated, encoding="utf-8")
+          EOF
+          git diff charts/iratkoho/values-dev.yaml
+
+      - name: Commit & push desired state to Git ([skip ci])
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet charts/iratkoho/values-dev.yaml; then
+            echo "No tag change required."
+            exit 0
+          fi
+          git add charts/iratkoho/values-dev.yaml
+          git commit -m "chore(gitops): promote dev images to ${{ steps.tag.outputs.value }} [skip ci]"
+          git push origin main
+
+  promote-prod-pr:
+    name: Open Production Promotion PR (GitOps)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' && inputs.target_env == 'prod'
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Create promotion branch and update values-prod.yaml
+        run: |
+          TAG="${{ inputs.image_tag }}"
+          BRANCH="gitops/promote-prod-${TAG}"
+          git checkout -b "${BRANCH}"
+          python3 - <<'EOF'
+          import re
+          from pathlib import Path
+
+          tag = "${{ inputs.image_tag }}"
+          path = Path("charts/iratkoho/values-prod.yaml")
+          content = path.read_text(encoding="utf-8")
+          updated = re.sub(r'(tag:\s*)"[^"]+"', rf'\1"{tag}"', content)
+          path.write_text(updated, encoding="utf-8")
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add charts/iratkoho/values-prod.yaml
+          git commit -m "chore(gitops): promote prod images to ${TAG} [skip ci]"
+          git push origin "${BRANCH}"
+          gh pr create \
+            --title "GitOps Prod Promotion: ${TAG}" \
+            --body "Automatikus GitOps kiadás-előléptetési PR az \`iratkoho-prod\` környezetre (\`tag: ${TAG}\`). Merge után az ArgoCD \`iratkoho-prod\` alkalmazás kontrolláltan szinkronizálható." \
+            --base main \
+            --head "${BRANCH}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
