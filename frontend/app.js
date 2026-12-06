@@ -51,6 +51,28 @@ async function apiFetch(path, options = {}) {
   return res.json();
 }
 
+async function refreshHealth() {
+  const pill = document.getElementById("healthIndicator");
+  const label = document.getElementById("healthText");
+  if (!pill || !label) return;
+  try {
+    const res = await fetch("/health/ready");
+    if (res.ok) {
+      pill.classList.remove("degraded");
+      pill.classList.add("ok");
+      label.textContent = "Rendszer online";
+    } else {
+      pill.classList.remove("ok");
+      pill.classList.add("degraded");
+      label.textContent = "Részleges hiba";
+    }
+  } catch (_) {
+    pill.classList.remove("ok");
+    pill.classList.add("degraded");
+    label.textContent = "Kapcsolat megszakadt";
+  }
+}
+
 async function loadTemplates() {
   try {
     templatesCache = await apiFetch("/templates");
@@ -102,7 +124,9 @@ async function refreshJobs() {
         const sizeText = job.optimized_size_bytes != null
           ? `${formatBytes(job.original_size_bytes)} → ${formatBytes(job.optimized_size_bytes)}`
           : formatBytes(job.original_size_bytes);
-        const ratioText = job.compression_ratio_pct != null ? `${job.compression_ratio_pct.toFixed(1)}%` : "–";
+        const ratioVal = job.compression_ratio_pct;
+        const ratioText = ratioVal != null ? `${ratioVal.toFixed(1)}%` : "–";
+        const ratioClass = ratioVal != null && ratioVal > 0 ? "mono-cell ratio-positive" : "mono-cell";
 
         const downloadBtn = job.status === "DONE"
           ? `<a class="btn btn-primary btn-sm" href="${API_BASE}/jobs/${job.id}/download">Letöltés</a>`
@@ -114,14 +138,14 @@ async function refreshJobs() {
         return `
           <tr>
             <td>
-              <strong>${escapeHtml(job.title || job.original_filename)}</strong><br/>
-              <span class="muted">${escapeHtml(job.id.slice(0, 8))} • próba: ${job.retry_count}/${job.max_retries}</span>
+              <div class="job-title">${escapeHtml(job.title || job.original_filename)}</div>
+              <div class="job-sub">${escapeHtml(job.id.slice(0, 8))} &bull; próba: ${job.retry_count}/${job.max_retries}</div>
             </td>
             <td><span class="type-pill">${escapeHtml(job.job_type)}</span></td>
             <td><span class="badge badge-${escapeHtml(job.status)}">${escapeHtml(job.status)}</span></td>
-            <td>${sizeText}</td>
-            <td><strong>${ratioText}</strong></td>
-            <td>${formatTime(job.created_at)}</td>
+            <td class="mono-cell">${sizeText}</td>
+            <td class="${ratioClass}">${ratioText}</td>
+            <td class="mono-cell">${formatTime(job.created_at)}</td>
             <td>
               <div class="actions-cell">
                 ${downloadBtn}
@@ -143,9 +167,9 @@ async function openEventModal(jobId) {
     const job = await apiFetch(`/jobs/${jobId}`);
     document.getElementById("modalTitle").textContent = `Eseménynapló – ${job.title || job.id.slice(0, 8)}`;
     document.getElementById("modalMeta").innerHTML = `
-      <strong>ID:</strong> ${escapeHtml(job.id)} &nbsp;|&nbsp;
+      <strong>ID:</strong> <code>${escapeHtml(job.id)}</code> &nbsp;|&nbsp;
       <strong>Státusz:</strong> <span class="badge badge-${escapeHtml(job.status)}">${escapeHtml(job.status)}</span> &nbsp;|&nbsp;
-      <strong>Correlation ID:</strong> ${escapeHtml(job.correlation_id || "–")}
+      <strong>Correlation ID:</strong> <code>${escapeHtml(job.correlation_id || "–")}</code>
       ${job.error_message ? `<br/><strong>Utolsó hiba:</strong> ${escapeHtml(job.error_message)}` : ""}
     `;
     const eventsEl = document.getElementById("modalEvents");
@@ -181,16 +205,19 @@ async function retryJob(jobId) {
 function setupTabs() {
   document.querySelectorAll(".tab").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      document.querySelectorAll(".tab").forEach((t) => {
+        t.classList.remove("active");
+        t.setAttribute("aria-selected", "false");
+      });
       document.querySelectorAll(".tab-content").forEach((p) => p.classList.remove("active"));
       btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
       document.querySelector(`[data-panel="${btn.dataset.tab}"]`).classList.add("active");
     });
   });
 }
 
 function setupForms() {
-  // Sablon választó -> Markdown betöltés
   document.getElementById("pdfTemplate").addEventListener("change", (e) => {
     const tpl = templatesCache.find((t) => t.slug === e.target.value);
     if (tpl) {
@@ -199,7 +226,6 @@ function setupForms() {
     }
   });
 
-  // PDF beküldés
   document.getElementById("pdfForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
@@ -223,7 +249,6 @@ function setupForms() {
     }
   });
 
-  // Drag-and-drop kép
   const dropzone = document.getElementById("dropzone");
   const fileInput = document.getElementById("imageFile");
   const fileInfo = document.getElementById("imageFileInfo");
@@ -236,6 +261,12 @@ function setupForms() {
   };
 
   dropzone.addEventListener("click", () => fileInput.click());
+  dropzone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
   fileInput.addEventListener("change", () => setSelectedFile(fileInput.files[0] || null));
   dropzone.addEventListener("dragover", (e) => {
     e.preventDefault();
@@ -253,7 +284,6 @@ function setupForms() {
     document.getElementById("targetSizeValue").textContent = `${slider.value} KB`;
   });
 
-  // Kép beküldés
   document.getElementById("imageForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!selectedImageFile) {
@@ -275,7 +305,6 @@ function setupForms() {
     }
   });
 
-  // Batch beküldés
   document.getElementById("batchForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const files = document.getElementById("batchFiles").files;
@@ -308,20 +337,34 @@ function setupTableActions() {
   document.getElementById("refreshBtn").addEventListener("click", () => {
     refreshJobs();
     refreshStats();
+    refreshHealth();
   });
 
   const modal = document.getElementById("eventModal");
-  document.getElementById("closeModalBtn").addEventListener("click", () => modal.classList.add("hidden"));
-  modal.querySelector(".modal-backdrop").addEventListener("click", () => modal.classList.add("hidden"));
+  const closeModal = () => modal.classList.add("hidden");
+  document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+  modal.querySelector(".modal-backdrop").addEventListener("click", closeModal);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !modal.classList.contains("hidden")) closeModal();
+  });
 }
 
 function setupTheme() {
   const toggle = document.getElementById("themeToggle");
   const root = document.documentElement;
+  const saved = localStorage.getItem("iratkoho-theme");
+  const initial = saved === "dark" || saved === "light" ? saved : "light";
+
+  const applyTheme = (theme) => {
+    root.setAttribute("data-theme", theme);
+    toggle.textContent = theme === "dark" ? "Világos mód" : "Sötét mód";
+    localStorage.setItem("iratkoho-theme", theme);
+  };
+
+  applyTheme(initial);
   toggle.addEventListener("click", () => {
     const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    root.setAttribute("data-theme", next);
-    toggle.textContent = next === "dark" ? "Világos mód" : "Sötét mód";
+    applyTheme(next);
   });
 }
 
@@ -330,10 +373,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   setupForms();
   setupTableActions();
   setupTheme();
-  await loadTemplates();
-  await Promise.all([refreshStats(), refreshJobs()]);
+  await Promise.all([loadTemplates(), refreshHealth(), refreshStats(), refreshJobs()]);
   setInterval(() => {
     refreshStats();
     refreshJobs();
+    refreshHealth();
   }, 3000);
 });

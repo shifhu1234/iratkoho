@@ -1,57 +1,99 @@
 <!DOCTYPE html>
-<html lang="hu" data-theme="dark">
+<html lang="hu" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Iratkohó – Dokumentum- & Képoptimalizáló Motor</title>
+  <title>Iratkohó – Dokumentum- &amp; Képoptimalizáló Motor</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <div class="logo-mark">IK</div>
-      <div>
-        <h1>Iratkohó</h1>
-        <p class="subtitle">Aszinkron Dokumentum- &amp; Képoptimalizáló Motor</p>
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="logo-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="9" y1="13" x2="15" y2="13"></line>
+            <line x1="9" y1="17" x2="13" y2="17"></line>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Iratkohó</h1>
+          <p class="subtitle">Aszinkron Dokumentum- &amp; Képoptimalizáló Motor</p>
+        </div>
       </div>
-    </div>
-    <div class="topbar-actions">
-      <a class="btn btn-ghost" href="/docs" target="_blank" rel="noopener">Swagger API</a>
-      <button id="themeToggle" class="btn btn-ghost" type="button" title="Téma váltása">Világos mód</button>
+
+      <div class="topbar-actions">
+        <div id="healthIndicator" class="health-pill" title="Backend, DB, Redis és MinIO állapot">
+          <span class="health-dot"></span>
+          <span id="healthText">Ellenőrzés…</span>
+        </div>
+        <a class="btn btn-ghost" href="/docs" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+          <span>Swagger API</span>
+        </a>
+        <button id="themeToggle" class="btn btn-ghost" type="button" title="Téma váltása">Sötét mód</button>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- Összesítő KPI kártyák -->
-    <section class="stats-grid" aria-label="Összesítő statisztikák">
-      <article class="stat-card">
-        <span class="stat-label">Összes feladat</span>
-        <strong id="statTotal" class="stat-value">0</strong>
-        <span id="statQueue" class="stat-meta">Várólista: 0</span>
+    <!-- Összesítő KPI szalag -->
+    <section class="metrics-strip" aria-label="Összesítő statisztikák">
+      <article class="metric-cell">
+        <span class="metric-label">Összes feladat</span>
+        <strong id="statTotal" class="metric-value">0</strong>
+        <span id="statQueue" class="metric-meta">Várólista: 0</span>
       </article>
-      <article class="stat-card stat-success">
-        <span class="stat-label">Sikeres (DONE)</span>
-        <strong id="statDone" class="stat-value">0</strong>
-        <span id="statActive" class="stat-meta">Folyamatban: 0</span>
+      <article class="metric-cell metric-success">
+        <span class="metric-label">Sikeres (DONE)</span>
+        <strong id="statDone" class="metric-value">0</strong>
+        <span id="statActive" class="metric-meta">Folyamatban: 0</span>
       </article>
-      <article class="stat-card stat-danger">
-        <span class="stat-label">Dead-Letter / Hibás</span>
-        <strong id="statDlq" class="stat-value">0</strong>
-        <span id="statFailed" class="stat-meta">Újrapróbálás alatt: 0</span>
+      <article class="metric-cell metric-danger">
+        <span class="metric-label">Dead-Letter / Hibás</span>
+        <strong id="statDlq" class="metric-value">0</strong>
+        <span id="statFailed" class="metric-meta">DLQ: 0 &bull; Hibás: 0</span>
       </article>
-      <article class="stat-card stat-accent">
-        <span class="stat-label">Megspórolt tárhely</span>
-        <strong id="statSaved" class="stat-value">0 MB</strong>
-        <span id="statRatio" class="stat-meta">Átlagos tömörítés: 0%</span>
+      <article class="metric-cell metric-accent">
+        <span class="metric-label">Megspórolt tárhely</span>
+        <strong id="statSaved" class="metric-value">0.00 MB</strong>
+        <span id="statRatio" class="metric-meta">Átlagos tömörítés: 0.0%</span>
       </article>
     </section>
 
-    <!-- Műveleti panelek (Tabok) -->
+    <!-- Műveleti panel (Tabok) -->
     <section class="panel">
-      <div class="tabs" role="tablist">
-        <button class="tab active" data-tab="pdf" role="tab" aria-selected="true">PDF Riport Generátor</button>
-        <button class="tab" data-tab="image" role="tab" aria-selected="false">Képoptimalizáló &amp; Vízjel</button>
-        <button class="tab" data-tab="batch" role="tab" aria-selected="false">Kötegelt (Batch ZIP)</button>
+      <div class="tabs-bar" role="tablist">
+        <button class="tab active" data-tab="pdf" role="tab" aria-selected="true" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <span>PDF Riport Generátor</span>
+        </button>
+        <button class="tab" data-tab="image" role="tab" aria-selected="false" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          <span>Képoptimalizáló &amp; Vízjel</span>
+        </button>
+        <button class="tab" data-tab="batch" role="tab" aria-selected="false" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+          <span>Kötegelt (Batch ZIP)</span>
+        </button>
       </div>
 
       <!-- 1. PDF TAB -->
@@ -77,7 +119,10 @@
         </div>
 
         <div class="field">
-          <label for="pdfContent">Markdown tartalom</label>
+          <div class="field-label-row">
+            <label for="pdfContent">Markdown tartalom</label>
+            <span class="field-hint">Táblázatok, kódblokkok és sablonstílus támogatott</span>
+          </div>
           <textarea id="pdfContent" rows="8" required placeholder="# Címsor&#10;&#10;Írd ide a dokumentum tartalmát..."></textarea>
         </div>
 
@@ -92,15 +137,25 @@
 
       <!-- 2. IMAGE TAB -->
       <form id="imageForm" class="tab-content" data-panel="image">
-        <div id="dropzone" class="dropzone">
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Kép feltöltése">
           <input id="imageFile" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,.tiff" hidden />
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
           <p class="dropzone-title">Húzd ide a képet, vagy kattints a tallózáshoz</p>
           <p id="imageFileInfo" class="dropzone-sub">Támogatott: PNG, JPG, WebP, BMP, TIFF (max. 25 MB)</p>
         </div>
 
         <div class="form-row">
           <div class="field">
-            <label for="targetSizeKb">Célméret: <strong id="targetSizeValue">150 KB</strong></label>
+            <div class="field-label-row">
+              <label for="targetSizeKb">Célméret</label>
+              <strong id="targetSizeValue" class="slider-readout">150 KB</strong>
+            </div>
             <input id="targetSizeKb" type="range" min="20" max="1500" step="10" value="150" />
           </div>
           <div class="field">
@@ -128,9 +183,9 @@
 
       <!-- 3. BATCH TAB -->
       <form id="batchForm" class="tab-content" data-panel="batch">
-        <div class="form-row">
+        <div class="form-row form-row-2">
           <div class="field">
-            <label for="batchTitle">Export neve</label>
+            <label for="batchTitle">Export csomag neve</label>
             <input id="batchTitle" type="text" value="Kötegelt Dokumentum Csomag" required />
           </div>
           <div class="field">
@@ -139,18 +194,18 @@
           </div>
         </div>
         <div class="form-footer">
-          <span class="muted">Minden fájl típusa szerint feldolgozásra kerül, majd ZIP + summary.json készül.</span>
+          <span class="muted">Minden fájl a típusának megfelelő motorral fut le, majd ZIP + <code>summary.json</code> készül.</span>
           <button type="submit" class="btn btn-primary">Kötegelt feldolgozás indítása</button>
         </div>
       </form>
     </section>
 
     <!-- Job Monitor & Előzmények -->
-    <section class="panel">
+    <section class="panel panel-table">
       <div class="panel-header">
         <div>
           <h2>Feladat Monitor &amp; Előzmények</h2>
-          <p class="muted">Automatikus frissítés 3 másodpercenként</p>
+          <p class="muted">Élő állapotkövetés &bull; automatikus frissítés 3 másodpercenként</p>
         </div>
         <div class="panel-controls">
           <select id="statusFilter" aria-label="Státusz szűrő">
@@ -172,14 +227,14 @@
               <th>Feladat</th>
               <th>Típus</th>
               <th>Státusz</th>
-              <th>Méret (előtte → utána)</th>
+              <th>Méret (előtte &rarr; utána)</th>
               <th>Megtakarítás</th>
               <th>Létrehozva</th>
-              <th>Műveletek</th>
+              <th class="col-actions">Műveletek</th>
             </tr>
           </thead>
           <tbody id="jobsTableBody">
-            <tr><td colspan="7" class="empty-cell">Betöltés...</td></tr>
+            <tr><td colspan="7" class="empty-cell">Betöltés…</td></tr>
           </tbody>
         </table>
       </div>
@@ -192,7 +247,7 @@
     <div class="modal-dialog">
       <div class="modal-header">
         <h3 id="modalTitle">Feladat eseménynapló</h3>
-        <button id="closeModalBtn" class="btn btn-ghost" type="button">&times;</button>
+        <button id="closeModalBtn" class="btn btn-ghost btn-icon" type="button" aria-label="Bezárás">&times;</button>
       </div>
       <div id="modalMeta" class="modal-meta"></div>
       <div id="modalEvents" class="timeline"></div>
@@ -200,7 +255,7 @@
   </div>
 
   <!-- Toast értesítés -->
-  <div id="toast" class="toast hidden" role="status"></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="/app.js"></script>
 </body>
