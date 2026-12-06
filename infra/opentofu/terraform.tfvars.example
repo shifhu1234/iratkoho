@@ -1,0 +1,4 @@
+# Példa OpenTofu változófájl (másold le `terraform.tfvars` néven, ne commitold a lokális értékeket)
+kubeconfig_path       = "~/.kube/config"
+kube_context          = "kind-iratkoho"
+create_app_namespaces = false

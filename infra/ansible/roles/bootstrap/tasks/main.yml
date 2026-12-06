@@ -1,0 +1,78 @@
+---
+- name: Pre-flight ellenőrzés – kötelező projekt fájlok megléte
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "{{ project_root }}/docker-compose.yml"
+    - "{{ env_example_file }}"
+    - "{{ project_root }}/charts/iratkoho/Chart.yaml"
+  register: preflight_files
+
+- name: Pre-flight hibajelzés hiányzó projekt fájl esetén
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+    fail_msg: "Hiányzó kötelező fájl: {{ item.item }}"
+    success_msg: "OK: {{ item.item }}"
+  loop: "{{ preflight_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Kötelező monitoring és evidence könyvtárak idempotens biztosítása
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ required_dirs }}"
+
+- name: Lokális .env meglétének ellenőrzése
+  ansible.builtin.stat:
+    path: "{{ local_env_file }}"
+  register: env_file_stat
+
+- name: Lokális .env létrehozása sablonból (csak ha még nem létezik)
+  ansible.builtin.copy:
+    src: "{{ env_example_file }}"
+    dest: "{{ local_env_file }}"
+    mode: "0600"
+  when: not env_file_stat.stat.exists
+
+- name: Lokális K8s Secret manifest meglétének ellenőrzése (Gitből kizárt fájl)
+  ansible.builtin.stat:
+    path: "{{ local_k8s_secret_file }}"
+  register: k8s_secret_stat
+
+- name: Véletlenszerű, kriptográfiailag erős lokális jelszavak generálása (csak ha még nincs secret fájl)
+  ansible.builtin.command:
+    cmd: >-
+      python3 -c "import json, secrets; print(json.dumps({
+        'pg': secrets.token_urlsafe(24),
+        'redis': secrets.token_urlsafe(24),
+        'minio': secrets.token_urlsafe(24)
+      }))"
+  register: generated_secrets_raw
+  changed_when: false
+  when: not k8s_secret_stat.stat.exists
+
+- name: Lokális K8s Secret sablon kiírása (idempotens, nem commitolt)
+  ansible.builtin.copy:
+    dest: "{{ local_k8s_secret_file }}"
+    mode: "0600"
+    content: |
+      # Automatikusan generált lokális K8s Secret (Ansible bootstrap – .gitignore kizárja!)
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: iratkoho-local-generated-secrets
+        namespace: iratkoho-dev
+      type: Opaque
+      stringData:
+        POSTGRES_PASSWORD: "{{ (generated_secrets_raw.stdout | from_json).pg }}"
+        REDIS_PASSWORD: "{{ (generated_secrets_raw.stdout | from_json).redis }}"
+        MINIO_ROOT_PASSWORD: "{{ (generated_secrets_raw.stdout | from_json).minio }}"
+  no_log: true
+  when: not k8s_secret_stat.stat.exists
+
+- name: Összefoglaló kiírása
+  ansible.builtin.debug:
+    msg: "Iratkohó Ansible bootstrap kész (OS={{ ansible_facts['os_family'] }}, Python={{ ansible_facts['python_version'] }})."

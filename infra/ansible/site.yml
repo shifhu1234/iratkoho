@@ -1,0 +1,15 @@
+---
+- name: Iratkohó lokális környezet és konfiguráció bootstrap (idempotens)
+  hosts: local
+  gather_facts: true
+  vars:
+    project_root: "{{ playbook_dir }}/../.."
+    local_env_file: "{{ project_root }}/.env"
+    env_example_file: "{{ project_root }}/.env.example"
+    local_k8s_secret_file: "{{ playbook_dir }}/local-k8s-secret.yaml"
+    required_dirs:
+      - "{{ project_root }}/docs/evidence"
+      - "{{ project_root }}/monitoring/prometheus"
+      - "{{ project_root }}/monitoring/grafana/dashboards"
+  roles:
+    - bootstrap

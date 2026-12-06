@@ -1,0 +1,486 @@
+﻿=== 1. ANSIBLE PLAYBOOK RUN #1 (initial bootstrap) ===
+
+PLAY [Iratkohó lokális környezet és konfiguráció bootstrap (idempotens)] *******
+
+TASK [Gathering Facts] *********************************************************
+ok: [localhost]
+
+TASK [bootstrap : Pre-flight ellenőrzés – kötelező projekt fájlok megléte] *****
+ok: [localhost] => (item=/repo/infra/ansible/../../docker-compose.yml)
+ok: [localhost] => (item=/repo/infra/ansible/../../.env.example)
+ok: [localhost] => (item=/repo/infra/ansible/../../charts/iratkoho/Chart.yaml)
+
+TASK [bootstrap : Pre-flight hibajelzés hiányzó projekt fájl esetén] ***********
+ok: [localhost] => (item=/repo/infra/ansible/../../docker-compose.yml) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "checksum_algorithm": "sha1",
+                "follow": false,
+                "get_attributes": true,
+                "get_checksum": true,
+                "get_mime": true,
+                "path": "/repo/infra/ansible/../../docker-compose.yml"
+            }
+        },
+        "item": "/repo/infra/ansible/../../docker-compose.yml",
+        "stat": {
+            "atime": 1796570889.4953132,
+            "attr_flags": "",
+            "attributes": [],
+            "block_size": 512,
+            "blocks": 16,
+            "charset": "unknown",
+            "checksum": "214dc74ccc84802185351f25cfcbffd7b193709e",
+            "ctime": 1796570851.1631176,
+            "dev": 68,
+            "device_type": 0,
+            "executable": true,
+            "exists": true,
+            "gid": 0,
+            "gr_name": "root",
+            "inode": 281474977215524,
+            "isblk": false,
+            "ischr": false,
+            "isdir": false,
+            "isfifo": false,
+            "isgid": false,
+            "islnk": false,
+            "isreg": true,
+            "issock": false,
+            "isuid": false,
+            "mimetype": "unknown",
+            "mode": "0777",
+            "mtime": 1796570851.1631176,
+            "nlink": 1,
+            "path": "/repo/infra/ansible/../../docker-compose.yml",
+            "pw_name": "root",
+            "readable": true,
+            "rgrp": true,
+            "roth": true,
+            "rusr": true,
+            "size": 6376,
+            "uid": 0,
+            "version": null,
+            "wgrp": true,
+            "woth": true,
+            "writeable": true,
+            "wusr": true,
+            "xgrp": true,
+            "xoth": true,
+            "xusr": true
+        }
+    },
+    "msg": "OK: /repo/infra/ansible/../../docker-compose.yml"
+}
+ok: [localhost] => (item=/repo/infra/ansible/../../.env.example) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "checksum_algorithm": "sha1",
+                "follow": false,
+                "get_attributes": true,
+                "get_checksum": true,
+                "get_mime": true,
+                "path": "/repo/infra/ansible/../../.env.example"
+            }
+        },
+        "item": "/repo/infra/ansible/../../.env.example",
+        "stat": {
+            "atime": 1796519499.6728814,
+            "attr_flags": "",
+            "attributes": [],
+            "block_size": 512,
+            "blocks": 8,
+            "charset": "unknown",
+            "checksum": "b67e0c6fc262798d1684f3da6f73acf4fd87b321",
+            "ctime": 1796517283.6370056,
+            "dev": 68,
+            "device_type": 0,
+            "executable": true,
+            "exists": true,
+            "gid": 0,
+            "gr_name": "root",
+            "inode": 281474977215521,
+            "isblk": false,
+            "ischr": false,
+            "isdir": false,
+            "isfifo": false,
+            "isgid": false,
+            "islnk": false,
+            "isreg": true,
+            "issock": false,
+            "isuid": false,
+            "mimetype": "unknown",
+            "mode": "0777",
+            "mtime": 1796517283.6370056,
+            "nlink": 1,
+            "path": "/repo/infra/ansible/../../.env.example",
+            "pw_name": "root",
+            "readable": true,
+            "rgrp": true,
+            "roth": true,
+            "rusr": true,
+            "size": 1057,
+            "uid": 0,
+            "version": null,
+            "wgrp": true,
+            "woth": true,
+            "writeable": true,
+            "wusr": true,
+            "xgrp": true,
+            "xoth": true,
+            "xusr": true
+        }
+    },
+    "msg": "OK: /repo/infra/ansible/../../.env.example"
+}
+ok: [localhost] => (item=/repo/infra/ansible/../../charts/iratkoho/Chart.yaml) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "checksum_algorithm": "sha1",
+                "follow": false,
+                "get_attributes": true,
+                "get_checksum": true,
+                "get_mime": true,
+                "path": "/repo/infra/ansible/../../charts/iratkoho/Chart.yaml"
+            }
+        },
+        "item": "/repo/infra/ansible/../../charts/iratkoho/Chart.yaml",
+        "stat": {
+            "atime": 1796573959.9052188,
+            "attr_flags": "",
+            "attributes": [],
+            "block_size": 512,
+            "blocks": 0,
+            "charset": "unknown",
+            "checksum": "ff26164aaf8baca0f469bf314c57387739a1d7f6",
+            "ctime": 1796573657.9114754,
+            "dev": 68,
+            "device_type": 0,
+            "executable": true,
+            "exists": true,
+            "gid": 0,
+            "gr_name": "root",
+            "inode": 2533274790904260,
+            "isblk": false,
+            "ischr": false,
+            "isdir": false,
+            "isfifo": false,
+            "isgid": false,
+            "islnk": false,
+            "isreg": true,
+            "issock": false,
+            "isuid": false,
+            "mimetype": "unknown",
+            "mode": "0777",
+            "mtime": 1796573657.9114754,
+            "nlink": 1,
+            "path": "/repo/infra/ansible/../../charts/iratkoho/Chart.yaml",
+            "pw_name": "root",
+            "readable": true,
+            "rgrp": true,
+            "roth": true,
+            "rusr": true,
+            "size": 191,
+            "uid": 0,
+            "version": null,
+            "wgrp": true,
+            "woth": true,
+            "writeable": true,
+            "wusr": true,
+            "xgrp": true,
+            "xoth": true,
+            "xusr": true
+        }
+    },
+    "msg": "OK: /repo/infra/ansible/../../charts/iratkoho/Chart.yaml"
+}
+
+TASK [bootstrap : Kötelező monitoring és evidence könyvtárak idempotens biztosítása] ***
+changed: [localhost] => (item=/repo/infra/ansible/../../docs/evidence)
+changed: [localhost] => (item=/repo/infra/ansible/../../monitoring/prometheus)
+changed: [localhost] => (item=/repo/infra/ansible/../../monitoring/grafana/dashboards)
+
+TASK [bootstrap : Lokális .env meglétének ellenőrzése] *************************
+ok: [localhost]
+
+TASK [bootstrap : Lokális .env létrehozása sablonból (csak ha még nem létezik)] ***
+skipping: [localhost]
+
+TASK [bootstrap : Lokális K8s Secret manifest meglétének ellenőrzése (Gitből kizárt fájl)] ***
+ok: [localhost]
+
+TASK [bootstrap : Véletlenszerű, kriptográfiailag erős lokális jelszavak generálása (csak ha még nincs secret fájl)] ***
+ok: [localhost]
+
+TASK [bootstrap : Lokális K8s Secret sablon kiírása (idempotens, nem commitolt)] ***
+changed: [localhost]
+
+TASK [bootstrap : Összefoglaló kiírása] ****************************************
+ok: [localhost] => {
+    "msg": "Iratkohó Ansible bootstrap kész (OS=Debian, Python=3.12.16)."
+}
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=9    changed=2    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+
+=== 2. ANSIBLE PLAYBOOK RUN #2 (IDEMPOTENCY CHECK: changed=0) ===
+
+PLAY [Iratkohó lokális környezet és konfiguráció bootstrap (idempotens)] *******
+
+TASK [Gathering Facts] *********************************************************
+ok: [localhost]
+
+TASK [bootstrap : Pre-flight ellenőrzés – kötelező projekt fájlok megléte] *****
+ok: [localhost] => (item=/repo/infra/ansible/../../docker-compose.yml)
+ok: [localhost] => (item=/repo/infra/ansible/../../.env.example)
+ok: [localhost] => (item=/repo/infra/ansible/../../charts/iratkoho/Chart.yaml)
+
+TASK [bootstrap : Pre-flight hibajelzés hiányzó projekt fájl esetén] ***********
+ok: [localhost] => (item=/repo/infra/ansible/../../docker-compose.yml) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "checksum_algorithm": "sha1",
+                "follow": false,
+                "get_attributes": true,
+                "get_checksum": true,
+                "get_mime": true,
+                "path": "/repo/infra/ansible/../../docker-compose.yml"
+            }
+        },
+        "item": "/repo/infra/ansible/../../docker-compose.yml",
+        "stat": {
+            "atime": 1796570889.4953132,
+            "attr_flags": "",
+            "attributes": [],
+            "block_size": 512,
+            "blocks": 16,
+            "charset": "unknown",
+            "checksum": "214dc74ccc84802185351f25cfcbffd7b193709e",
+            "ctime": 1796570851.1631176,
+            "dev": 68,
+            "device_type": 0,
+            "executable": true,
+            "exists": true,
+            "gid": 0,
+            "gr_name": "root",
+            "inode": 281474977215524,
+            "isblk": false,
+            "ischr": false,
+            "isdir": false,
+            "isfifo": false,
+            "isgid": false,
+            "islnk": false,
+            "isreg": true,
+            "issock": false,
+            "isuid": false,
+            "mimetype": "unknown",
+            "mode": "0777",
+            "mtime": 1796570851.1631176,
+            "nlink": 1,
+            "path": "/repo/infra/ansible/../../docker-compose.yml",
+            "pw_name": "root",
+            "readable": true,
+            "rgrp": true,
+            "roth": true,
+            "rusr": true,
+            "size": 6376,
+            "uid": 0,
+            "version": null,
+            "wgrp": true,
+            "woth": true,
+            "writeable": true,
+            "wusr": true,
+            "xgrp": true,
+            "xoth": true,
+            "xusr": true
+        }
+    },
+    "msg": "OK: /repo/infra/ansible/../../docker-compose.yml"
+}
+ok: [localhost] => (item=/repo/infra/ansible/../../.env.example) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "checksum_algorithm": "sha1",
+                "follow": false,
+                "get_attributes": true,
+                "get_checksum": true,
+                "get_mime": true,
+                "path": "/repo/infra/ansible/../../.env.example"
+            }
+        },
+        "item": "/repo/infra/ansible/../../.env.example",
+        "stat": {
+            "atime": 1796519499.6728814,
+            "attr_flags": "",
+            "attributes": [],
+            "block_size": 512,
+            "blocks": 8,
+            "charset": "unknown",
+            "checksum": "b67e0c6fc262798d1684f3da6f73acf4fd87b321",
+            "ctime": 1796517283.6370056,
+            "dev": 68,
+            "device_type": 0,
+            "executable": true,
+            "exists": true,
+            "gid": 0,
+            "gr_name": "root",
+            "inode": 281474977215521,
+            "isblk": false,
+            "ischr": false,
+            "isdir": false,
+            "isfifo": false,
+            "isgid": false,
+            "islnk": false,
+            "isreg": true,
+            "issock": false,
+            "isuid": false,
+            "mimetype": "unknown",
+            "mode": "0777",
+            "mtime": 1796517283.6370056,
+            "nlink": 1,
+            "path": "/repo/infra/ansible/../../.env.example",
+            "pw_name": "root",
+            "readable": true,
+            "rgrp": true,
+            "roth": true,
+            "rusr": true,
+            "size": 1057,
+            "uid": 0,
+            "version": null,
+            "wgrp": true,
+            "woth": true,
+            "writeable": true,
+            "wusr": true,
+            "xgrp": true,
+            "xoth": true,
+            "xusr": true
+        }
+    },
+    "msg": "OK: /repo/infra/ansible/../../.env.example"
+}
+ok: [localhost] => (item=/repo/infra/ansible/../../charts/iratkoho/Chart.yaml) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "checksum_algorithm": "sha1",
+                "follow": false,
+                "get_attributes": true,
+                "get_checksum": true,
+                "get_mime": true,
+                "path": "/repo/infra/ansible/../../charts/iratkoho/Chart.yaml"
+            }
+        },
+        "item": "/repo/infra/ansible/../../charts/iratkoho/Chart.yaml",
+        "stat": {
+            "atime": 1796573959.9052188,
+            "attr_flags": "",
+            "attributes": [],
+            "block_size": 512,
+            "blocks": 0,
+            "charset": "unknown",
+            "checksum": "ff26164aaf8baca0f469bf314c57387739a1d7f6",
+            "ctime": 1796573657.9114754,
+            "dev": 68,
+            "device_type": 0,
+            "executable": true,
+            "exists": true,
+            "gid": 0,
+            "gr_name": "root",
+            "inode": 2533274790904260,
+            "isblk": false,
+            "ischr": false,
+            "isdir": false,
+            "isfifo": false,
+            "isgid": false,
+            "islnk": false,
+            "isreg": true,
+            "issock": false,
+            "isuid": false,
+            "mimetype": "unknown",
+            "mode": "0777",
+            "mtime": 1796573657.9114754,
+            "nlink": 1,
+            "path": "/repo/infra/ansible/../../charts/iratkoho/Chart.yaml",
+            "pw_name": "root",
+            "readable": true,
+            "rgrp": true,
+            "roth": true,
+            "rusr": true,
+            "size": 191,
+            "uid": 0,
+            "version": null,
+            "wgrp": true,
+            "woth": true,
+            "writeable": true,
+            "wusr": true,
+            "xgrp": true,
+            "xoth": true,
+            "xusr": true
+        }
+    },
+    "msg": "OK: /repo/infra/ansible/../../charts/iratkoho/Chart.yaml"
+}
+
+TASK [bootstrap : Kötelező monitoring és evidence könyvtárak idempotens biztosítása] ***
+ok: [localhost] => (item=/repo/infra/ansible/../../docs/evidence)
+ok: [localhost] => (item=/repo/infra/ansible/../../monitoring/prometheus)
+ok: [localhost] => (item=/repo/infra/ansible/../../monitoring/grafana/dashboards)
+
+TASK [bootstrap : Lokális .env meglétének ellenőrzése] *************************
+ok: [localhost]
+
+TASK [bootstrap : Lokális .env létrehozása sablonból (csak ha még nem létezik)] ***
+skipping: [localhost]
+
+TASK [bootstrap : Lokális K8s Secret manifest meglétének ellenőrzése (Gitből kizárt fájl)] ***
+ok: [localhost]
+
+TASK [bootstrap : Véletlenszerű, kriptográfiailag erős lokális jelszavak generálása (csak ha még nincs secret fájl)] ***
+skipping: [localhost]
+
+TASK [bootstrap : Lokális K8s Secret sablon kiírása (idempotens, nem commitolt)] ***
+skipping: [localhost]
+
+TASK [bootstrap : Összefoglaló kiírása] ****************************************
+ok: [localhost] => {
+    "msg": "Iratkohó Ansible bootstrap kész (OS=Debian, Python=3.12.16)."
+}
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=7    changed=0    unreachable=0    failed=0    skipped=3    rescued=0    ignored=0   
+
