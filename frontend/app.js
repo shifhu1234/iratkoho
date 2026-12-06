@@ -2,6 +2,7 @@ const API_BASE = "/api/v1";
 
 let templatesCache = [];
 let selectedImageFile = null;
+let selectedPdfFile = null;
 
 function showToast(message, isError = false) {
   const toast = document.getElementById("toast");
@@ -246,6 +247,78 @@ function setupForms() {
       await Promise.all([refreshJobs(), refreshStats()]);
     } catch (err) {
       showToast(`PDF beküldési hiba: ${err.message}`, true);
+    }
+  });
+
+  // PDF Tömörítő & PDF -> Markdown feltöltő
+  const pdfDropzone = document.getElementById("pdfDropzone");
+  const pdfFileInput = document.getElementById("pdfUploadFile");
+  const pdfFileInfo = document.getElementById("pdfUploadFileInfo");
+  const pdfToolMode = document.getElementById("pdfToolMode");
+  const pdfToolProfileWrap = document.getElementById("pdfToolProfileWrap");
+  const pdfToolMdOptsWrap = document.getElementById("pdfToolMdOptsWrap");
+  const pdfToolSubmitBtn = document.getElementById("pdfToolSubmitBtn");
+
+  const setSelectedPdfFile = (file) => {
+    selectedPdfFile = file;
+    pdfFileInfo.textContent = file
+      ? `Kiválasztva: ${file.name} (${formatBytes(file.size)})`
+      : "Meglévő PDF tömörítése vagy szöveg kinyerése Markdown (.md) fájlba (max. 25 MB)";
+  };
+
+  pdfDropzone.addEventListener("click", () => pdfFileInput.click());
+  pdfDropzone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      pdfFileInput.click();
+    }
+  });
+  pdfFileInput.addEventListener("change", () => setSelectedPdfFile(pdfFileInput.files[0] || null));
+  pdfDropzone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    pdfDropzone.classList.add("dragover");
+  });
+  pdfDropzone.addEventListener("dragleave", () => pdfDropzone.classList.remove("dragover"));
+  pdfDropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    pdfDropzone.classList.remove("dragover");
+    if (e.dataTransfer.files.length) setSelectedPdfFile(e.dataTransfer.files[0]);
+  });
+
+  pdfToolMode.addEventListener("change", () => {
+    const isMd = pdfToolMode.value === "to-markdown";
+    pdfToolProfileWrap.classList.toggle("hidden", isMd);
+    pdfToolMdOptsWrap.classList.toggle("hidden", !isMd);
+    pdfToolSubmitBtn.textContent = isMd ? "Konvertálás Markdownba (.md)" : "PDF tömörítése";
+  });
+
+  document.getElementById("pdfToolsForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!selectedPdfFile) {
+      showToast("Kérlek válassz ki egy .pdf fájlt!", true);
+      return;
+    }
+    const isMd = pdfToolMode.value === "to-markdown";
+    try {
+      const form = new FormData();
+      form.append("file", selectedPdfFile);
+      form.append("simulate_failure", String(document.getElementById("pdfToolSimulateFailure").checked));
+      let endpoint = "/jobs/pdf/optimize";
+      if (isMd) {
+        endpoint = "/jobs/pdf/to-markdown";
+        form.append("include_page_headers", String(document.getElementById("pdfIncludePageHeaders").checked));
+      } else {
+        form.append("optimization_profile", document.getElementById("pdfUploadProfile").value);
+      }
+      const job = await apiFetch(endpoint, { method: "POST", body: form });
+      showToast(
+        isMd
+          ? `PDF → Markdown feladat sorba állítva (${job.id.slice(0, 8)})`
+          : `PDF tömörítés sorba állítva (${job.id.slice(0, 8)})`
+      );
+      await Promise.all([refreshJobs(), refreshStats()]);
+    } catch (err) {
+      showToast(`PDF feltöltési hiba: ${err.message}`, true);
     }
   });
 

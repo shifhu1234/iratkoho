@@ -255,6 +255,171 @@ def create_pdf_job(
     return job
 
 
+async def _read_and_validate_pdf_upload(file: UploadFile) -> tuple[str, bytes]:
+    raw_bytes = await file.read()
+    max_bytes = settings.max_upload_size_mb * 1024 * 1024
+    if not raw_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Üres PDF fájl nem tölthető fel.",
+        )
+    if len(raw_bytes) > max_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"A fájl mérete meghaladja a limitet ({settings.max_upload_size_mb} MB).",
+        )
+
+    safe_name = sanitize_filename(file.filename or "document.pdf", fallback="document.pdf")
+    ext = "." + safe_name.rsplit(".", 1)[-1].lower() if "." in safe_name else ""
+    if ext != ".pdf":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Csak .pdf kiterjesztésű fájl tölthető fel erre a végpontra.",
+        )
+    if not raw_bytes.lstrip().startswith(b"%PDF-"):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="A feltöltött fájl nem érvényes PDF dokumentum (hiányzó %PDF fejléc).",
+        )
+    return safe_name, raw_bytes
+
+
+@app.post(
+    "/api/v1/jobs/pdf/optimize",
+    response_model=JobResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    tags=["Jobs"],
+)
+async def create_pdf_optimize_job(
+    request: Request,
+    file: UploadFile = File(...),
+    optimization_profile: Literal["balanced", "aggressive"] = Form(default="balanced"),
+    title: str | None = Form(default=None, max_length=200),
+    simulate_failure: bool = Form(default=False),
+    db: Session = Depends(get_db),
+    storage: StorageClient = Depends(get_storage_client),
+    queue: QueueClient = Depends(get_queue_client),
+):
+    if simulate_failure and not settings.simulate_failure_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="A simulate_failure mód ebben a környezetben le van tiltva.",
+        )
+
+    safe_name, raw_bytes = await _read_and_validate_pdf_upload(file)
+    job_id = str(uuid.uuid4())
+    input_key = f"pdf/{job_id}/{safe_name}"
+    storage.upload_bytes(
+        bucket=storage.uploads_bucket,
+        key=input_key,
+        data=raw_bytes,
+        content_type="application/pdf",
+    )
+
+    clean_title = (title or "").strip() or f"PDF tömörítés: {safe_name}"
+    job = Job(
+        id=job_id,
+        job_type=JobType.PDF.value,
+        status=JobStatus.PENDING.value,
+        title=clean_title,
+        original_filename=safe_name,
+        content_type="application/pdf",
+        input_bucket=storage.uploads_bucket,
+        input_key=input_key,
+        original_size_bytes=len(raw_bytes),
+        params={
+            "mode": "optimize_upload",
+            "optimization_profile": optimization_profile,
+        },
+        max_retries=settings.default_max_retries,
+        correlation_id=getattr(request.state, "correlation_id", None),
+        simulate_failure=simulate_failure,
+    )
+    db.add(job)
+    record_event(
+        db,
+        job,
+        event_type="JOB_CREATED",
+        status_to=JobStatus.PENDING.value,
+        message="PDF tömörítési feladat létrehozva és várólistára helyezve.",
+        details={"mode": "optimize_upload", "optimization_profile": optimization_profile},
+    )
+    db.commit()
+    db.refresh(job)
+
+    queue.enqueue_job(job.id)
+    JOBS_SUBMITTED_TOTAL.labels(job_type=JobType.PDF.value).inc()
+    logger.info("job_enqueued", job_id=job.id, job_type="pdf", mode="optimize_upload", size_bytes=len(raw_bytes))
+    return job
+
+
+@app.post(
+    "/api/v1/jobs/pdf/to-markdown",
+    response_model=JobResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    tags=["Jobs"],
+)
+async def create_pdf_to_markdown_job(
+    request: Request,
+    file: UploadFile = File(...),
+    include_page_headers: bool = Form(default=True),
+    simulate_failure: bool = Form(default=False),
+    db: Session = Depends(get_db),
+    storage: StorageClient = Depends(get_storage_client),
+    queue: QueueClient = Depends(get_queue_client),
+):
+    if simulate_failure and not settings.simulate_failure_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="A simulate_failure mód ebben a környezetben le van tiltva.",
+        )
+
+    safe_name, raw_bytes = await _read_and_validate_pdf_upload(file)
+    job_id = str(uuid.uuid4())
+    input_key = f"pdf/{job_id}/{safe_name}"
+    storage.upload_bytes(
+        bucket=storage.uploads_bucket,
+        key=input_key,
+        data=raw_bytes,
+        content_type="application/pdf",
+    )
+
+    job = Job(
+        id=job_id,
+        job_type=JobType.PDF.value,
+        status=JobStatus.PENDING.value,
+        title=f"PDF → Markdown: {safe_name}",
+        original_filename=safe_name,
+        content_type="text/markdown; charset=utf-8",
+        input_bucket=storage.uploads_bucket,
+        input_key=input_key,
+        original_size_bytes=len(raw_bytes),
+        params={
+            "mode": "pdf_to_markdown",
+            "include_page_headers": include_page_headers,
+        },
+        max_retries=settings.default_max_retries,
+        correlation_id=getattr(request.state, "correlation_id", None),
+        simulate_failure=simulate_failure,
+    )
+    db.add(job)
+    record_event(
+        db,
+        job,
+        event_type="JOB_CREATED",
+        status_to=JobStatus.PENDING.value,
+        message="PDF → Markdown konvertálási feladat létrehozva és várólistára helyezve.",
+        details={"mode": "pdf_to_markdown", "include_page_headers": include_page_headers},
+    )
+    db.commit()
+    db.refresh(job)
+
+    queue.enqueue_job(job.id)
+    JOBS_SUBMITTED_TOTAL.labels(job_type=JobType.PDF.value).inc()
+    logger.info("job_enqueued", job_id=job.id, job_type="pdf", mode="pdf_to_markdown", size_bytes=len(raw_bytes))
+    return job
+
+
 @app.post(
     "/api/v1/jobs/image",
     response_model=JobResponse,

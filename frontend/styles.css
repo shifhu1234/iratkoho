@@ -770,6 +770,7 @@ tbody tr:last-child td {
   max-width: 400px;
 }
 
+.hidden { display: none !important; }
 .toast.hidden { display: none; }
 .toast.error { border-left-color: var(--danger); }
 

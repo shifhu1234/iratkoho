@@ -3,7 +3,11 @@ import io
 import pikepdf
 import pytest
 
-from services.worker.processors.pdf_engine import optimize_pdf_bytes, render_html_from_source
+from services.worker.processors.pdf_engine import (
+    extract_markdown_from_pdf,
+    optimize_pdf_bytes,
+    render_html_from_source,
+)
 
 
 @pytest.mark.unit
@@ -40,3 +44,19 @@ def test_optimize_pdf_cleans_metadata_and_preserves_validity():
         assert "/Author" not in checked.docinfo
         assert str(checked.docinfo.get("/Producer")) == "Iratkoho PDF Optimizer"
         assert str(checked.docinfo.get("/Title")) == "Tiszta Riport"
+
+
+@pytest.mark.unit
+def test_extract_markdown_from_pdf_handles_blank_pages_and_title():
+    pdf = pikepdf.new()
+    pdf.add_blank_page(page_size=(595, 842))
+    pdf.add_blank_page(page_size=(595, 842))
+    buf = io.BytesIO()
+    pdf.save(buf)
+
+    res = extract_markdown_from_pdf(buf.getvalue(), title="Teszt Dokumentum", include_page_headers=True)
+    assert res.page_count == 2
+    assert "# Teszt Dokumentum" in res.markdown_text
+    assert "## Oldal 1" in res.markdown_text
+    assert "## Oldal 2" in res.markdown_text
+    assert res.markdown_bytes == res.markdown_text.encode("utf-8")

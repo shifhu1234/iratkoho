@@ -1,4 +1,5 @@
 import io
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -6,6 +7,7 @@ import markdown
 import pikepdf
 from jinja2 import Template
 from PIL import Image
+from pypdf import PdfReader
 
 FALLBACK_HTML_WRAPPER = """<!DOCTYPE html>
 <html lang="hu">
@@ -165,3 +167,90 @@ def generate_and_optimize_pdf(
 
     raw_pdf = HTML(string=rendered_html).write_pdf()
     return optimize_pdf_bytes(raw_pdf, profile=optimization_profile, title=title)
+
+
+@dataclass
+class PDFToMarkdownResult:
+    markdown_text: str
+    markdown_bytes: bytes
+    original_pdf_bytes_len: int
+    markdown_bytes_len: int
+    page_count: int
+    extracted_chars: int
+    compression_ratio_pct: float
+
+
+BULLET_LINE_RE = re.compile(r"^\s*[•▪◦‣●■–—]\s+")
+
+
+def _clean_extracted_page_text(raw_text: str) -> str:
+    lines: list[str] = []
+    blank_streak = 0
+    for raw_line in raw_text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        line = re.sub(r"[ \t]+", " ", raw_line).strip()
+        if not line:
+            blank_streak += 1
+            if blank_streak == 1 and lines:
+                lines.append("")
+            continue
+        blank_streak = 0
+        line = BULLET_LINE_RE.sub("- ", line)
+        lines.append(line)
+    return "\n".join(lines).strip()
+
+
+def extract_markdown_from_pdf(
+    raw_pdf: bytes,
+    title: str | None = None,
+    include_page_headers: bool = True,
+) -> PDFToMarkdownResult:
+    """
+    PDF szövegrétegének kinyerése és formázása tiszta Markdown (.md) dokumentummá.
+    """
+    reader = PdfReader(io.BytesIO(raw_pdf))
+    page_count = len(reader.pages)
+
+    meta_title = None
+    if reader.metadata and reader.metadata.title:
+        meta_title = str(reader.metadata.title).strip() or None
+    doc_title = (title or "").strip() or meta_title
+
+    sections: list[str] = []
+    if doc_title:
+        sections.append(f"# {doc_title}")
+
+    total_chars = 0
+    for idx, page in enumerate(reader.pages, start=1):
+        extracted = page.extract_text() or ""
+        cleaned = _clean_extracted_page_text(extracted)
+        total_chars += len(cleaned)
+
+        page_block: list[str] = []
+        if include_page_headers and page_count > 1:
+            page_block.append(f"## Oldal {idx}")
+        if cleaned:
+            page_block.append(cleaned)
+        else:
+            page_block.append(
+                "*(Nem található kinyerhető szövegréteg ezen az oldalon — valószínűleg kép/szkennelt tartalom.)*"
+            )
+        sections.append("\n\n".join(page_block))
+
+    if not sections:
+        sections.append("*(Üres PDF dokumentum.)*")
+
+    md_text = "\n\n---\n\n".join(sections) + "\n" if page_count > 1 else "\n\n".join(sections) + "\n"
+    md_bytes = md_text.encode("utf-8")
+    orig_len = len(raw_pdf)
+    md_len = len(md_bytes)
+    ratio = round(((orig_len - md_len) / orig_len) * 100.0, 2) if orig_len > 0 else 0.0
+
+    return PDFToMarkdownResult(
+        markdown_text=md_text,
+        markdown_bytes=md_bytes,
+        original_pdf_bytes_len=orig_len,
+        markdown_bytes_len=md_len,
+        page_count=page_count,
+        extracted_chars=total_chars,
+        compression_ratio_pct=ratio,
+    )

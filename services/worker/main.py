@@ -34,7 +34,11 @@ from services.worker.metrics import (
 )
 from services.worker.processors.batch_engine import process_batch_items
 from services.worker.processors.image_engine import optimize_image_bytes
-from services.worker.processors.pdf_engine import generate_and_optimize_pdf
+from services.worker.processors.pdf_engine import (
+    extract_markdown_from_pdf,
+    generate_and_optimize_pdf,
+    optimize_pdf_bytes,
+)
 from services.worker.state_machine import decide_failure_transition
 
 settings = get_settings()
@@ -173,8 +177,75 @@ def run_stuck_job_reaper(stop_event: threading.Event, queue: QueueClient) -> Non
 
 
 def _execute_pdf_job(db: Session, job: Job, storage: StorageClient) -> dict:
-    raw_input = storage.download_bytes(job.input_bucket, job.input_key).decode("utf-8")
+    raw_bytes = storage.download_bytes(job.input_bucket, job.input_key)
     params = job.params or {}
+    mode = params.get("mode", "generate")
+    stem = job.original_filename.rsplit(".", 1)[0]
+
+    if mode == "optimize_upload":
+        result = optimize_pdf_bytes(
+            raw_pdf=raw_bytes,
+            profile=str(params.get("optimization_profile", "balanced")),
+            title=job.title or stem,
+        )
+        output_filename = f"{stem}_opt.pdf"
+        output_key = f"pdf/{job.id}/{output_filename}"
+        storage.upload_bytes(
+            bucket=storage.outputs_bucket,
+            key=output_key,
+            data=result.pdf_bytes,
+            content_type="application/pdf",
+        )
+
+        job.output_bucket = storage.outputs_bucket
+        job.output_key = output_key
+        job.output_filename = output_filename
+        job.content_type = "application/pdf"
+        job.original_size_bytes = result.raw_pdf_bytes_len
+        job.optimized_size_bytes = result.optimized_bytes_len
+        job.compression_ratio_pct = result.compression_ratio_pct
+
+        return {
+            "mode": "optimize_upload",
+            "raw_pdf_bytes": result.raw_pdf_bytes_len,
+            "optimized_bytes": result.optimized_bytes_len,
+            "compression_ratio_pct": result.compression_ratio_pct,
+            "pages": result.page_count,
+            "images_resampled": result.images_resampled,
+        }
+
+    if mode == "pdf_to_markdown":
+        md_res = extract_markdown_from_pdf(
+            raw_pdf=raw_bytes,
+            title=stem,
+            include_page_headers=bool(params.get("include_page_headers", True)),
+        )
+        output_filename = f"{stem}.md"
+        output_key = f"pdf/{job.id}/{output_filename}"
+        storage.upload_bytes(
+            bucket=storage.outputs_bucket,
+            key=output_key,
+            data=md_res.markdown_bytes,
+            content_type="text/markdown; charset=utf-8",
+        )
+
+        job.output_bucket = storage.outputs_bucket
+        job.output_key = output_key
+        job.output_filename = output_filename
+        job.content_type = "text/markdown; charset=utf-8"
+        job.original_size_bytes = md_res.original_pdf_bytes_len
+        job.optimized_size_bytes = md_res.markdown_bytes_len
+        job.compression_ratio_pct = md_res.compression_ratio_pct
+
+        return {
+            "mode": "pdf_to_markdown",
+            "original_pdf_bytes": md_res.original_pdf_bytes_len,
+            "markdown_bytes": md_res.markdown_bytes_len,
+            "pages": md_res.page_count,
+            "extracted_chars": md_res.extracted_chars,
+        }
+
+    raw_input = raw_bytes.decode("utf-8")
     template_slug = params.get("template_slug")
     html_wrapper = None
     if template_slug:
@@ -190,7 +261,6 @@ def _execute_pdf_job(db: Session, job: Job, storage: StorageClient) -> dict:
         optimization_profile=params.get("optimization_profile", "balanced"),
     )
 
-    stem = job.original_filename.rsplit(".", 1)[0]
     output_filename = f"{stem}.pdf"
     output_key = f"pdf/{job.id}/{output_filename}"
     storage.upload_bytes(
@@ -209,6 +279,7 @@ def _execute_pdf_job(db: Session, job: Job, storage: StorageClient) -> dict:
     job.compression_ratio_pct = result.compression_ratio_pct
 
     return {
+        "mode": "generate",
         "raw_pdf_bytes": result.raw_pdf_bytes_len,
         "optimized_bytes": result.optimized_bytes_len,
         "compression_ratio_pct": result.compression_ratio_pct,

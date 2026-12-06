@@ -156,3 +156,53 @@ def test_web_ui_readiness_and_stats_through_nginx():
         stats = client.get(f"{BASE_URL}/api/v1/stats")
         assert stats.status_code == 200
         assert stats.json()["done_jobs"] >= 3
+
+
+@pytest.mark.e2e
+def test_journey_4_pdf_upload_optimize_and_pdf_to_markdown():
+    """4. felhasználói folyamat: Meglévő PDF feltöltése tömörítésre és PDF -> Markdown konvertálásra."""
+    with httpx.Client(timeout=20.0) as client:
+        # Először generálunk egy szöveges PDF-et, majd ezt töltjük fel tesztbemenetként
+        gen = client.post(
+            f"{BASE_URL}/api/v1/jobs/pdf",
+            json={
+                "title": "Forras PDF Teszt",
+                "content": "# Bevezetés\n\nEz egy teszt bekezdés az Iratkohó PDF konverterhez.\n\n- Első pont\n- Második pont\n",
+                "content_format": "markdown",
+                "optimization_profile": "balanced",
+            },
+        )
+        assert gen.status_code == 202
+        gen_done = _wait_for_status(client, gen.json()["id"], {"DONE", "DEAD_LETTER"})
+        assert gen_done["status"] == "DONE"
+        source_pdf = client.get(f"{BASE_URL}/api/v1/jobs/{gen_done['id']}/download").content
+        assert source_pdf.startswith(b"%PDF-")
+
+        # 1) Közvetlen PDF tömörítés feltöltéssel
+        opt = client.post(
+            f"{BASE_URL}/api/v1/jobs/pdf/optimize",
+            files={"file": ("forras_riport.pdf", source_pdf, "application/pdf")},
+            data={"optimization_profile": "aggressive"},
+        )
+        assert opt.status_code == 202
+        opt_done = _wait_for_status(client, opt.json()["id"], {"DONE", "DEAD_LETTER"})
+        assert opt_done["status"] == "DONE"
+        opt_dl = client.get(f"{BASE_URL}/api/v1/jobs/{opt_done['id']}/download")
+        assert opt_dl.status_code == 200
+        assert opt_dl.content.startswith(b"%PDF-")
+        assert len(opt_dl.content) <= len(source_pdf)
+
+        # 2) PDF -> Markdown konvertálás
+        to_md = client.post(
+            f"{BASE_URL}/api/v1/jobs/pdf/to-markdown",
+            files={"file": ("forras_riport.pdf", source_pdf, "application/pdf")},
+            data={"include_page_headers": "true"},
+        )
+        assert to_md.status_code == 202
+        md_done = _wait_for_status(client, to_md.json()["id"], {"DONE", "DEAD_LETTER"})
+        assert md_done["status"] == "DONE"
+        md_dl = client.get(f"{BASE_URL}/api/v1/jobs/{md_done['id']}/download")
+        assert md_dl.status_code == 200
+        md_text = md_dl.content.decode("utf-8")
+        assert "forras_riport" in md_text
+        assert "Iratkoh" in md_text

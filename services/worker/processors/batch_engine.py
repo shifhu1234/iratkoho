@@ -4,10 +4,11 @@ import zipfile
 from dataclasses import dataclass
 
 from services.worker.processors.image_engine import optimize_image_bytes
-from services.worker.processors.pdf_engine import generate_and_optimize_pdf
+from services.worker.processors.pdf_engine import generate_and_optimize_pdf, optimize_pdf_bytes
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff"}
 DOC_EXTS = {".md", ".markdown", ".html", ".htm"}
+PDF_EXTS = {".pdf"}
 
 
 @dataclass
@@ -59,6 +60,26 @@ def process_batch_items(
                         "optimized_bytes": res.optimized_bytes_len,
                         "compression_ratio_pct": res.compression_ratio_pct,
                         "pages": res.page_count,
+                    }
+                )
+            elif ext in PDF_EXTS:
+                res = optimize_pdf_bytes(
+                    raw_pdf=raw_bytes,
+                    profile=optimization_profile,
+                    title=stem,
+                )
+                out_name = f"{idx:02d}_{stem}_opt.pdf"
+                zf.writestr(out_name, res.pdf_bytes)
+                summary_items.append(
+                    {
+                        "source": filename,
+                        "output": out_name,
+                        "type": "pdf_optimize",
+                        "original_bytes": res.raw_pdf_bytes_len,
+                        "optimized_bytes": res.optimized_bytes_len,
+                        "compression_ratio_pct": res.compression_ratio_pct,
+                        "pages": res.page_count,
+                        "images_resampled": res.images_resampled,
                     }
                 )
             elif ext in IMAGE_EXTS:

@@ -195,3 +195,45 @@ def test_retry_endpoint_only_allows_failed_or_dead_letter(client):
     assert body["retry_count"] == 0
     assert body["simulate_failure"] is False
     assert fake_queue.items.count(job_id) == 2
+
+
+@pytest.mark.integration
+def test_pdf_upload_optimize_and_to_markdown_validation_and_creation(client):
+    tc, fake_storage, fake_queue, _ = client
+
+    # Rossz kiterjesztés -> 422
+    bad_ext = tc.post(
+        "/api/v1/jobs/pdf/optimize",
+        files={"file": ("not_a_pdf.txt", b"%PDF-1.4\n", "text/plain")},
+    )
+    assert bad_ext.status_code == 422
+
+    # Hamis PDF (hiányzó %PDF- fejléc) -> 422
+    bad_magic = tc.post(
+        "/api/v1/jobs/pdf/to-markdown",
+        files={"file": ("fake.pdf", b"hello world", "application/pdf")},
+    )
+    assert bad_magic.status_code == 422
+
+    # Érvényes PDF feltöltés tömörítésre -> 202
+    opt_res = tc.post(
+        "/api/v1/jobs/pdf/optimize",
+        files={"file": ("big_report.pdf", b"%PDF-1.4\n%%EOF\n", "application/pdf")},
+        data={"optimization_profile": "aggressive"},
+    )
+    assert opt_res.status_code == 202
+    opt_job = opt_res.json()
+    assert opt_job["status"] == "PENDING"
+    assert opt_job["id"] in fake_queue.items
+
+    # Érvényes PDF feltöltés Markdown konverzióra -> 202
+    md_res = tc.post(
+        "/api/v1/jobs/pdf/to-markdown",
+        files={"file": ("notes.pdf", b"%PDF-1.4\n%%EOF\n", "application/pdf")},
+        data={"include_page_headers": "true"},
+    )
+    assert md_res.status_code == 202
+    md_job = md_res.json()
+    assert md_job["status"] == "PENDING"
+    assert md_job["id"] in fake_queue.items
+    assert len(fake_storage.objects) == 2

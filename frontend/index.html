@@ -78,6 +78,15 @@
           </svg>
           <span>PDF Riport Generátor</span>
         </button>
+        <button class="tab" data-tab="pdf-tools" role="tab" aria-selected="false" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="4 14 10 14 10 20"></polyline>
+            <polyline points="20 10 14 10 14 4"></polyline>
+            <line x1="14" y1="10" x2="21" y2="3"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <span>PDF Tömörítő &amp; MD</span>
+        </button>
         <button class="tab" data-tab="image" role="tab" aria-selected="false" type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -135,6 +144,54 @@
         </div>
       </form>
 
+      <!-- 2. PDF TÖMÖRÍTŐ & MD TAB -->
+      <form id="pdfToolsForm" class="tab-content" data-panel="pdf-tools">
+        <div id="pdfDropzone" class="dropzone" tabindex="0" role="button" aria-label="PDF feltöltése">
+          <input id="pdfUploadFile" type="file" accept=".pdf,application/pdf" hidden />
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <p class="dropzone-title">Húzd ide a PDF fájlt, vagy kattints a tallózáshoz</p>
+          <p id="pdfUploadFileInfo" class="dropzone-sub">Meglévő PDF tömörítése vagy szöveg kinyerése Markdown (.md) fájlba (max. 25 MB)</p>
+        </div>
+
+        <div class="form-row form-row-2">
+          <div class="field">
+            <label for="pdfToolMode">Művelet típusa</label>
+            <select id="pdfToolMode">
+              <option value="optimize">PDF tömörítése (kisebb .pdf)</option>
+              <option value="to-markdown">PDF &rarr; Markdown konvertálás (.md)</option>
+            </select>
+          </div>
+          <div id="pdfToolProfileWrap" class="field">
+            <label for="pdfUploadProfile">Tömörítési profil</label>
+            <select id="pdfUploadProfile">
+              <option value="balanced">Kiegyensúlyozott (max 1200px, Q80)</option>
+              <option value="aggressive">Erős tömörítés (max 800px, Q60)</option>
+            </select>
+          </div>
+          <div id="pdfToolMdOptsWrap" class="field hidden">
+            <label for="pdfIncludePageHeaders">Markdown formázás</label>
+            <label class="checkbox-label" style="min-height: 40px;">
+              <input id="pdfIncludePageHeaders" type="checkbox" checked />
+              <span>Oldalszám címsorok (<code>## Oldal N</code>) beszúrása</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <label class="checkbox-label">
+            <input id="pdfToolSimulateFailure" type="checkbox" />
+            <span>Hibaszimuláció (DLQ teszt)</span>
+          </label>
+          <button id="pdfToolSubmitBtn" type="submit" class="btn btn-primary">PDF tömörítése</button>
+        </div>
+      </form>
+
       <!-- 2. IMAGE TAB -->
       <form id="imageForm" class="tab-content" data-panel="image">
         <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Kép feltöltése">
@@ -189,7 +246,7 @@
             <input id="batchTitle" type="text" value="Kötegelt Dokumentum Csomag" required />
           </div>
           <div class="field">
-            <label for="batchFiles">Fájlok kijelölése (Markdown, HTML, képek – max. 20 db)</label>
+            <label for="batchFiles">Fájlok kijelölése (Markdown, HTML, PDF, képek – max. 20 db)</label>
             <input id="batchFiles" type="file" multiple required />
           </div>
         </div>
