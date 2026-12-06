@@ -1,0 +1,100 @@
+name: iratkoho
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: iratkoho-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-iratkoho}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-iratkoho}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-iratkoho} -d ${POSTGRES_DB:-iratkoho}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - iratkoho-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: iratkoho-redis
+    restart: unless-stopped
+    command:
+      - "redis-server"
+      - "--appendonly"
+      - "yes"
+      - "--requirepass"
+      - "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"${REDIS_PASSWORD}\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    networks:
+      - iratkoho-net
+
+  minio:
+    image: pgsty/minio:latest
+    container_name: iratkoho-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-iratkoho_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - iratkoho-net
+
+  minio-init:
+    image: pgsty/mc:latest
+    container_name: iratkoho-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-iratkoho_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+      MINIO_BUCKET_UPLOADS: ${MINIO_BUCKET_UPLOADS:-iratkoho-uploads}
+      MINIO_BUCKET_OUTPUTS: ${MINIO_BUCKET_OUTPUTS:-iratkoho-outputs}
+    entrypoint: >
+      /bin/sh -c "
+      set -e;
+      mc alias set local http://minio:9000 \"$$MINIO_ROOT_USER\" \"$$MINIO_ROOT_PASSWORD\";
+      mc mb --ignore-existing local/\"$$MINIO_BUCKET_UPLOADS\";
+      mc mb --ignore-existing local/\"$$MINIO_BUCKET_OUTPUTS\";
+      echo 'MinIO buckets initialized successfully.';
+      "
+    restart: "no"
+    networks:
+      - iratkoho-net
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:
+
+networks:
+  iratkoho-net:
+    driver: bridge
