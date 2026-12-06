@@ -9,7 +9,7 @@ api:
   replicaCount: 1
   image:
     repository: ghcr.io/shifhu1234/iratkoho-api
-    tag: "sha-1675b6e"
+    tag: "sha-9d93921"
   resources:
     requests:
       cpu: 50m
@@ -22,7 +22,7 @@ worker:
   replicaCount: 1
   image:
     repository: ghcr.io/shifhu1234/iratkoho-worker
-    tag: "sha-1675b6e"
+    tag: "sha-9d93921"
   resources:
     requests:
       cpu: 100m
@@ -37,7 +37,7 @@ web:
   replicaCount: 1
   image:
     repository: ghcr.io/shifhu1234/iratkoho-web
-    tag: "sha-1675b6e"
+    tag: "sha-9d93921"
   serviceType: ClusterIP
 
 ingress:
