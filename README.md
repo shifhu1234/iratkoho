@@ -12,7 +12,7 @@
 Az **Iratkohó** egy egy főre méretezett, nem triviális, aszinkron háttérfeldolgozó rendszer, amely **Markdown/HTML alapú PDF riportokat generál és optimalizál**, valamint **képeket tömörít megadott célméret (KB) alá kontrasztérzékeny vízjelezéssel**, illetve **kötegelt (Batch ZIP)** feldolgozást is támogat.
 
 ### Főbb képességek és működési elv
-- **PDF Riport Generátor & Optimalizáló:** Beépített magyar nyelvű sablonokból (`Számla`, `Heti DevOps Riport`, `Projekt Jegyzőkönyv`) + Markdownból WeasyPrint segítségével PDF-et készít, majd saját `pikepdf` + `Pillow` pipeline-nal eltávolítja a felesleges XMP/docinfo metaadatokat, újramintavételezi a beágyazott képeket (`balanced` / `aggressive` profil) és tömöríti az objektum-streameket.
+- **PDF Riport Generátor, Közvetlen PDF Optimalizáló & PDF → Markdown Konverter:** Beépített magyar nyelvű sablonokból (`Számla`, `Heti DevOps Riport`, `Projekt Jegyzőkönyv`) + Markdownból WeasyPrint segítségével PDF-et készít, illetve közvetlenül feltöltött PDF-eket optimalizál (`pikepdf` + `Pillow` metaadat-tisztítás, képek újramintavételezése `balanced` / `aggressive` profillal, objektum-stream tömörítés) vagy `pypdf` segítségével strukturált Markdownná alakít.
 - **Adaptív Képoptimalizáló & Kontrasztérzékeny Vízjelező:** A jobb alsó sarok átlagos relatív fényereje alapján automatikusan sötét vagy világos félig átlátszó vízjelet helyez el, majd saját bináris kereséses algoritmussal (`quality = 15..95`) és adaptív LANCZOS átméretezéssel a felhasználó által kért célméret (KB) alá szorítja a képet (WebP / JPEG / PNG).
 - **Megbízható aszinkron feldolgozás & hibatűrés:**
   - A Web UI / FastAPI nem blokkolja a felhasználót: a bemenet **MinIO S3**-ba, a metaadat **PostgreSQL 16**-ba, a feladat ID pedig **Redis 7** várólistába kerül (`202 Accepted`).
@@ -68,7 +68,7 @@ docker compose --profile monitoring up -d
 ## 4. Automatizált tesztek, biztonsági vizsgálat és terhelésvizsgálat
 
 ```powershell
-# 1. Ruff linter + 17 pytest teszt (9 unit, 4 integrációs, 4 E2E – mind a 3 felhasználói folyamat)
+# 1. Ruff linter + 20 pytest teszt (10 unit, 5 integrációs, 5 E2E – mind a 4 felhasználói folyamat)
 .\scripts\run-tests.ps1
 
 # 2. DevSecOps ellenőrzés lokálisan (Gitleaks + Trivy + Syft SPDX SBOM)
@@ -115,12 +115,12 @@ docker run --rm -v "${PWD}:/repo" iratkoho-ansible:local
 | :-: | :--- | :-: | :--- |
 | 1 | **Egy főre méretezett, érdemi rendszer & indokolt architektúra** | **5** | `services/api/`, `services/worker/processors/` (PDF/Image/Batch motorok), `frontend/`, [`docs/architecture.md`](docs/architecture.md) (Mermaid + 3 folyamat + indoklások) |
 | 2 | **Reprodukálható lokális környezet & áttekinthető repo** | **5** | `docker-compose.yml`, `.env.example`, `.gitignore`, `README.md`, `tests/Dockerfile.test` |
-| 3 | **Automatizált tesztek & CI** | **9** | `tests/{unit,integration,e2e}/` (17 teszt, mind a 3 E2E folyamat), `.github/workflows/ci.yml` (zöld futások), [`docs/evidence/pytest-report.txt`](docs/evidence/pytest-report.txt) |
+| 3 | **Automatizált tesztek & CI** | **9** | `tests/{unit,integration,e2e}/` (20 teszt, 4 E2E felhasználói folyamat), `.github/workflows/ci.yml` (zöld futások), [`docs/evidence/pytest-report.txt`](docs/evidence/pytest-report.txt) |
 | 4 | **Artifact-kezelés, biztonsági vizsgálat, SBOM & titokkezelés** | **7** | GHCR push, **Gitleaks**, **Trivy**, **Syft SPDX SBOM**, **Cosign** keyless aláírás (`.github/workflows/ci.yml`), [`docs/security-and-ci.md`](docs/security-and-ci.md), [`docs/evidence/gitleaks-report.txt`](docs/evidence/gitleaks-report.txt), [`trivy-report.txt`](docs/evidence/trivy-report.txt), `sbom-*.spdx.json` |
 | 5 | **Deklaratív telepítés, környezetek, verzióváltás & rollback** | **9** | `charts/iratkoho/` (`values-dev.yaml`, `values-prod.yaml`, PVC-k, HPA, non-root), `infra/kind-cluster.yaml`, [`docs/evidence/helm-rollback.txt`](docs/evidence/helm-rollback.txt) |
 | 6 | **CD / GitOps: kívánt állapot Gitben & automatizált kiadás** | **5** | `gitops/` (App-of-Apps, `dev` auto-sync + `selfHeal`, `prod` kontrollált), `.github/workflows/cd-gitops.yml`, [`docs/evidence/gitops-sync.txt`](docs/evidence/gitops-sync.txt) |
 | 7 | **IaC & konfigurációmenedzsment, reprodukálhatóság** | **5** | `infra/opentofu/` (ResourceQuota, LimitRange, NetworkPolicy), `infra/ansible/` (`bootstrap` role), [`docs/iac-and-config.md`](docs/iac-and-config.md), [`opentofu-idempotency.txt`](docs/evidence/opentofu-idempotency.txt), [`ansible-idempotency.txt`](docs/evidence/ansible-idempotency.txt) |
 | 8 | **Metrikák, naplózás, dashboard & SLI/SLO** | **7** | `structlog` JSON (`correlation_id`), `/metrics` (API + Worker), `monitoring/prometheus/`, `monitoring/grafana/dashboards/iratkoho-overview.json`, [`docs/evidence/observability-snapshot.txt`](docs/evidence/observability-snapshot.txt) |
 | 9 | **Megbízhatósági & helyreállítási bizonyítékok** | **4** | `tests/load/k6-load-test.js`, [`docs/recovery.md`](docs/recovery.md), [`docs/evidence/k6-results.txt`](docs/evidence/k6-results.txt), [`docs/evidence/recovery-drill.txt`](docs/evidence/recovery-drill.txt) |
-| 10 | **AI-támogatott munkafolyamat szakmai ellenőrzése** | **4** | [`docs/ai-usage.md`](docs/ai-usage.md) (5 konkrét, valós hibafeltárási és javítási esettanulmány) |
+| 10 | **AI-támogatott munkafolyamat szakmai ellenőrzése** | **4** | [`docs/ai-usage.md`](docs/ai-usage.md) (6 elutasított + 3 elfogadott AI-javaslat konkrét technikai bizonyítékkal) |
 | | **Összesen** | **60** | **Mind a 4 kötelező minimumfeltétel és mind a 10 kategória igazoltan teljesítve.** |

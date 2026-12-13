@@ -22,7 +22,7 @@ flowchart LR
 
 ---
 
-## 2. Dokumentált felhasználói folyamatok (3 db)
+## 2. Dokumentált felhasználói folyamatok (4 db)
 
 ### 1. folyamat: Markdown → PDF riport generálás és optimalizálás
 1. A felhasználó a Web UI (`PDF Riport Generátor` fül) vagy a `POST /api/v1/jobs/pdf` API segítségével kiválaszt egy riport sablont (`szamla`, `heti-devops-riport`, `projekt-jegyzokonyv`), megadja a Markdown tartalmat és az optimalizálási profilt (`balanced` / `aggressive`).
@@ -43,6 +43,12 @@ flowchart LR
 2. **Worker leállás (Stuck-Job Reaper & K8s ReplicaSet):** Ha egy Worker konténer/pod feldolgozás közben váratlanul leáll, a Redis heartbeat kulcs lejár, a többi Workerben futó **Stuck-Job Reaper** pedig észleli a `processing` listában ragadt jobot és automatikusan visszateszi a `pending` sorba. Kubernetesben a ReplicaSet 12 másodpercen belül pótolja a kiesett podot.
 - **Automatizált igazolás:** `tests/e2e/test_user_journeys.py::test_journey_3_failure_dlq_and_recovery` + `docs/recovery.md`
 
+### 4. folyamat: Feltöltött PDF közvetlen optimalizálása és PDF → Markdown konverzió
+1. A felhasználó a Web UI (`PDF Optimalizáló & Markdown` fül) vagy a `POST /api/v1/jobs/pdf-optimize` illetve `POST /api/v1/jobs/pdf-to-markdown` végponton feltölt egy meglévő `.pdf` dokumentumot.
+2. A FastAPI validálja a fájlméretet és kiterjesztést, elmenti MinIO-ba, létrehozza a `Job` rekordot PostgreSQL-ben és sorba állítja Redisben (`202 Accepted`).
+3. A Worker optimalizálás esetén `pikepdf` + `Pillow` pipeline-nal megtisztítja és tömöríti a PDF-et, konverzió esetén `pypdf` segítségével oldalanként kinyeri a szöveget és tiszta `.md` dokumentumot ment MinIO-ba.
+- **Automatizált igazolás:** `tests/e2e/test_user_journeys.py::test_journey_4_pdf_upload_optimize_and_pdf_to_markdown`
+
 ---
 
 ## 3. Technológiai döntések indoklása
@@ -54,7 +60,7 @@ flowchart LR
 | **Fájltárolás** | MinIO S3 (`pgsty/minio` drop-in fork) | A bináris PDF-ek és képek nem terhelik a relációs DB-t; S3-kompatibilis API felhős hordozhatósággal. A hivatalos `minio/minio` Docker Hub megszűnése miatt karbantartott `pgsty/minio` forkra váltottunk. |
 | **Várólista** | Redis 7 (AOF + `BLMOVE` + TTL heartbeat) | Alacsony késleltetésű, atomikus sorátmozgatás (`pending → processing`), amely pod-crash esetén sem veszíti el az üzenetet. |
 | **Reverse Proxy & UI** | `nginx-unprivileged:1.27-alpine` + Vanilla HTML/CSS/JS | Egységes belépési pont (`:8080`), non-root biztonság, nulla nehéz frontend build-lánc, környezeti változóval (`API_UPSTREAM`) K8s-kompatibilis. |
-| **CI & DevSecOps** | GitHub Actions, GHCR, Gitleaks, Trivy, Syft, Cosign | Automatizált titokvédelem, lint + 17 teszt, CVE vizsgálat, SPDX SBOM és OIDC keyless aláírás minden `main` kiadásra. |
+| **CI & DevSecOps** | GitHub Actions, GHCR, Gitleaks, Trivy, Syft, Cosign | Automatizált titokvédelem, lint + 20 teszt, CVE vizsgálat, SPDX SBOM és OIDC keyless aláírás minden `main` kiadásra. |
 | **Deployment & GitOps** | Kubernetes (`kind`) + Helm + ArgoCD | Deklaratív környezet-elkülönítés (`dev`/`prod`), PVC perzisztencia, HPA skálázás, gyors `helm rollback` és automatikus Git drift-javítás (`selfHeal`). |
 | **IaC & Config** | OpenTofu + Ansible | Tiszta rétegzés: OpenTofu kezeli a klaszter-kvótákat és `NetworkPolicy`-kat, Ansible a lokális/host bootstrapet és titokgenerálást (részletesen: `docs/iac-and-config.md`). |
 | **Observability & Load** | `structlog` JSON + Prometheus + Grafana + `k6` | Korrelált JSON naplók (`correlation_id`, `job_id`), egyedi alkalmazás- és worker-metrikák, verziókezelt Grafana dashboard, reprodukálható terhelésvizsgálat. |

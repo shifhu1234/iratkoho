@@ -11,6 +11,7 @@ kubeconfig
 *secret*.yml
 !*secret*.example.yaml
 !*secret*.example.yml
+!charts/iratkoho/templates/secret.yaml
 *.tfvars
 !*.tfvars.example
 
