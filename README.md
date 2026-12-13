@@ -21,23 +21,26 @@ Az **Iratkohó** egy egy főre méretezett, nem triviális, aszinkron háttérfe
 
 ---
 
-## 2. Telepítendő programok (Előfeltételek)
+## 2. Telepítendő programok (Előfeltételek – Windows & Linux/macOS)
 
-A teljes rendszer **helyi környezetben, fizetős felhőszolgáltatás nélkül** reprodukálható:
+A teljes rendszer **helyi környezetben, fizetős felhőszolgáltatás nélkül** reprodukálható.
 
-| Eszköz | Mihez kell? | Telepítés (Windows `winget`) |
-| :--- | :--- | :--- |
-| **Git** | Repository klónozás | `winget install Git.Git` |
-| **Docker Desktop** (Docker + Compose) | Teljes alkalmazás, tesztkonténer, monitoring, biztonsági szkennerek, Ansible | `winget install Docker.DockerDesktop` |
-| **kubectl** + **Helm** + **kind** | Kubernetes + Helm + ArgoCD reprodukálás | `winget install Kubernetes.kubectl` / `Helm.Helm` / `Kubernetes.kind` |
-| **OpenTofu** (`tofu`) | Infrastruktúra mint kód (`infra/opentofu/`) | `winget install OpenTofu.Tofu` |
+| Eszköz | Mihez kell? | Windows (`winget`) | Linux (Ubuntu/Debian `apt` / hivatalos) |
+| :--- | :--- | :--- | :--- |
+| **Git** | Repository klónozás | `winget install Git.Git` | `sudo apt update && sudo apt install -y git` |
+| **Docker + Docker Compose v2** | Teljes alkalmazás, tesztkonténer, monitoring, biztonsági szkennerek, Ansible | `winget install Docker.DockerDesktop` | [Docker Engine + Compose plugin](https://docs.docker.com/engine/install/) (`docker compose version`) |
+| **kubectl** *(opcionális – K8s)* | Kubernetes klaszter kezelés | `winget install Kubernetes.kubectl` | `sudo snap install kubectl --classic` (vagy hivatalos bináris) |
+| **Helm** *(opcionális – K8s)* | Deklaratív telepítés, `dev`/`prod`, rollback | `winget install Helm.Helm` | `sudo snap install helm --classic` (vagy [helm.sh](https://helm.sh/docs/intro/install/)) |
+| **kind** *(opcionális – K8s)* | Lokális Kubernetes klaszter | `winget install Kubernetes.kind` | `curl -Lo ./kind https://kind.sigs.k8s.io/dl/latest/kind-linux-amd64 && chmod +x ./kind && sudo mv ./kind /usr/local/bin/kind` |
+| **OpenTofu** *(opcionális – IaC)* | Infrastruktúra mint kód (`infra/opentofu/`) | `winget install OpenTofu.Tofu` | [opentofu.org/docs/intro/install](https://opentofu.org/docs/intro/install/) |
 
-> **Megjegyzés:** A `pytest`, `ruff`, `Gitleaks`, `Trivy`, `Syft`, `Ansible` és `k6` mind **konténerizáltan futnak Dockerből**, így ezeket nem szükséges külön telepíteni a host gépre!
+> **Megjegyzés:** A `pytest`, `ruff`, `Gitleaks`, `Trivy`, `Syft`, `Ansible` és `k6` mind **konténerizáltan futnak Dockerből**, így ezeket egyik operációs rendszeren sem szükséges külön telepíteni a host gépre! Az alkalmazás és a 20 teszt futtatásához **kizárólag Git és Docker** szükséges.
 
 ---
 
 ## 3. Gyors indítás tiszta környezetben (Docker Compose)
 
+### Windows (PowerShell)
 ```powershell
 # 1. Klónozás
 git clone https://github.com/shifhu1234/iratkoho.git
@@ -45,6 +48,22 @@ cd iratkoho
 
 # 2. Környezeti fájl létrehozása a sablonból (valódi titkok nélkül, .env a .gitignore-ban)
 Copy-Item .env.example .env
+
+# 3. Alkalmazás stack indítása (PostgreSQL, Redis, MinIO, API, Worker, Nginx Web UI)
+docker compose up -d --build --wait
+
+# Opcionális: Prometheus + Grafana monitoring stack indítása is
+docker compose --profile monitoring up -d
+```
+
+### Linux / macOS (Bash)
+```bash
+# 1. Klónozás
+git clone https://github.com/shifhu1234/iratkoho.git
+cd iratkoho
+
+# 2. Környezeti fájl létrehozása a sablonból (valódi titkok nélkül, .env a .gitignore-ban)
+cp .env.example .env
 
 # 3. Alkalmazás stack indítása (PostgreSQL, Redis, MinIO, API, Worker, Nginx Web UI)
 docker compose up -d --build --wait
@@ -67,6 +86,7 @@ docker compose --profile monitoring up -d
 
 ## 4. Automatizált tesztek, biztonsági vizsgálat és terhelésvizsgálat
 
+### Windows (PowerShell)
 ```powershell
 # 1. Ruff linter + 20 pytest teszt (10 unit, 5 integrációs, 5 E2E – mind a 4 felhasználói folyamat)
 .\scripts\run-tests.ps1
@@ -80,12 +100,32 @@ docker run --rm --network iratkoho_iratkoho-net `
   grafana/k6:latest run /scripts/k6-load-test.js
 ```
 
+### Linux / macOS (Bash – minden Dockerből fut)
+```bash
+# 1. Ruff linter + 20 pytest teszt (mind a 4 E2E felhasználói folyamattal)
+docker build -f tests/Dockerfile.test -t iratkoho-test:local .
+docker run --rm iratkoho-test:local ruff check services tests
+docker run --rm --network iratkoho_iratkoho-net \
+  -e IRATKOHO_BASE_URL=http://web:8080 \
+  iratkoho-test:local pytest -v
+
+# 2. DevSecOps ellenőrzés lokálisan (Gitleaks + Trivy + Syft SPDX SBOM)
+docker run --rm -v "$(pwd):/repo" ghcr.io/gitleaks/gitleaks:latest detect --source /repo --redact
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --severity HIGH,CRITICAL --ignore-unfixed iratkoho-api:local
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock anchore/syft:latest docker:iratkoho-api:local -o spdx-json > /tmp/sbom-api.spdx.json
+
+# 3. k6 terhelésvizsgálat (40s, 10 VU)
+docker run --rm --network iratkoho_iratkoho-net \
+  -v "$(pwd)/tests/load:/scripts:ro" -e BASE_URL=http://web:8080 \
+  grafana/k6:latest run /scripts/k6-load-test.js
+```
+
 ---
 
 ## 5. Kubernetes, Helm, ArgoCD (GitOps), OpenTofu & Ansible reprodukálása
 
-```powershell
-# 1. Lokális Kubernetes klaszter létrehozása
+```bash
+# 1. Lokális Kubernetes klaszter létrehozása (Windows & Linux/macOS azonos)
 kind create cluster --config infra/kind-cluster.yaml
 
 # 2. Helm telepítés elkülönített dev és prod környezetekbe
@@ -93,7 +133,13 @@ helm upgrade --install iratkoho-dev charts/iratkoho -n iratkoho-dev --create-nam
 helm upgrade --install iratkoho-prod charts/iratkoho -n iratkoho-prod --create-namespace -f charts/iratkoho/values-prod.yaml --wait
 
 # 3. ArgoCD GitOps telepítés és Application-ök aktiválása
-.\scripts\setup-argocd.ps1
+# Windows: .\scripts\setup-argocd.ps1
+# Linux/macOS:
+kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply --server-side --force-conflicts -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl wait --for=condition=Available deployment/argocd-server -n argocd --timeout=240s
+kubectl apply -f gitops/apps/iratkoho-dev-app.yaml
+kubectl apply -f gitops/apps/iratkoho-prod-app.yaml
 
 # 4. OpenTofu IaC (monitoring namespace, ResourceQuota, LimitRange, NetworkPolicy)
 cd infra/opentofu
@@ -102,14 +148,53 @@ tofu apply -auto-approve
 tofu plan -detailed-exitcode   # 0 = No changes (idempotencia)
 cd ../..
 
-# 5. Ansible konfigurációmenedzsment (Dockerből, Windows-kompatibilisen)
+# 5. Ansible konfigurációmenedzsment (Dockerből, OS-függetlenül)
 docker build -f infra/ansible/Dockerfile -t iratkoho-ansible:local infra/ansible
-docker run --rm -v "${PWD}:/repo" iratkoho-ansible:local
+# Windows PowerShell: docker run --rm -v "${PWD}:/repo" iratkoho-ansible:local
+# Linux/macOS Bash:   docker run --rm -v "$(pwd):/repo" iratkoho-ansible:local
 ```
 
 ---
 
-## 6. Követelmény-lefedettségi térkép (60/60 pont)
+## 6. Leállítás és teljes takarítás (Cleanup)
+
+Az alábbi lépések leállítják az összes futó szolgáltatást és **eltávolítanak minden projekthez tartozó konténert, volume-ot, hálózatot, lokális image-et, kind klasztert és fájlt** a gépről, a telepített programok (Docker, Git, kubectl, Helm, kind, OpenTofu) érintetlenül hagyásával.
+
+### Windows (PowerShell)
+```powershell
+# 1. Docker Compose stack, volume-ok, hálózat és lokálisan buildelt image-ek törlése
+docker compose --profile monitoring down -v --rmi local --remove-orphans
+
+# 2. Segéd teszt- és Ansible-image-ek törlése (ha futottak)
+docker rmi iratkoho-test:local iratkoho-ansible:local 2>$null
+
+# 3. Lokális Kubernetes (kind) klaszter törlése (ha létre lett hozva)
+kind delete cluster --name iratkoho
+
+# 4. Klónozott projektmappa teljes eltávolítása
+cd ..
+Remove-Item -Recurse -Force .\iratkoho
+```
+
+### Linux / macOS (Bash)
+```bash
+# 1. Docker Compose stack, volume-ok, hálózat és lokálisan buildelt image-ek törlése
+docker compose --profile monitoring down -v --rmi local --remove-orphans
+
+# 2. Segéd teszt- és Ansible-image-ek törlése (ha futottak)
+docker rmi iratkoho-test:local iratkoho-ansible:local 2>/dev/null || true
+
+# 3. Lokális Kubernetes (kind) klaszter törlése (ha létre lett hozva)
+kind delete cluster --name iratkoho
+
+# 4. Klónozott projektmappa teljes eltávolítása
+cd ..
+rm -rf ./iratkoho
+```
+
+---
+
+## 7. Követelmény-lefedettségi térkép (60/60 pont)
 
 | # | Értékelési terület | Max. pont | Hol teljesül a repóban és mi a bizonyíték? |
 | :-: | :--- | :-: | :--- |
